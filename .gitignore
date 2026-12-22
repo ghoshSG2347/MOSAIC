@@ -1,0 +1,23 @@
+cat >> .gitignore <<'EOF'
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Local databases and system files
+*.db
+.DS_Store
+EOF

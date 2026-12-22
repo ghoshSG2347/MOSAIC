@@ -1,0 +1,127 @@
+:root {
+  /* Core Steep-inspired palette */
+  --color-ink-black: #17191c;
+  --color-paper-white: #ffffff;
+  --color-mist-gray: #f2f2f3;
+  --color-fog-white: #fafafb;
+  --color-hairline: #ececee;
+  --color-hairline-strong: #dcdcde;
+  --color-slate-gray: #777b86;
+  --color-ash-gray: #979799;
+  --color-smoke-gray: #a3a6af;
+  --color-blush-peach: #fbe1d1;
+  --color-sienna-brown: #5d2a1a;
+
+  /* Semantic theme tokens (light default) */
+  --bg-canvas: var(--color-paper-white);
+  --bg-section-alt: var(--color-fog-white);
+  --bg-card-neutral: var(--color-mist-gray);
+  --bg-card-elevated: var(--color-paper-white);
+  --bg-input: var(--color-paper-white);
+  --bg-hover: rgba(23, 25, 28, 0.04);
+  --bg-active: rgba(23, 25, 28, 0.07);
+  --bg-inverse: var(--color-ink-black);
+  --text-primary: var(--color-ink-black);
+  --text-secondary: var(--color-slate-gray);
+  --text-tertiary: var(--color-ash-gray);
+  --text-muted: var(--color-smoke-gray);
+  --text-inverse: var(--color-paper-white);
+  --border-subtle: var(--color-hairline);
+  --border-strong: var(--color-hairline-strong);
+  --accent-bg: var(--color-blush-peach);
+  --accent-fg: var(--color-sienna-brown);
+
+  /* Typography — Font Families */
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', ui-serif, serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Typography — Scale */
+  --text-caption: 15px;
+  --leading-caption: 1.5;
+  --text-body: 17px;
+  --leading-body: 1.45;
+  --text-body-lg: 20px;
+  --leading-body-lg: 1.4;
+  --text-subheading: 22px;
+  --leading-subheading: 1.5;
+  --text-heading-sm: 26px;
+  --leading-heading-sm: 1.18;
+  --tracking-heading-sm: -0.009em;
+  --text-heading: 44px;
+  --leading-heading: 1.24;
+  --tracking-heading: -0.015em;
+  --text-heading-lg: 64px;
+  --leading-heading-lg: 1.16;
+  --tracking-heading-lg: -0.015em;
+  --text-display: 90px;
+  --leading-display: 1.08;
+  --tracking-display: -0.025em;
+
+  /* Spacing (4px base unit) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --space-32: 128px;
+
+  /* Layout */
+  --page-max-width: 1200px;
+  --section-gap: 80px;
+
+  /* Radii */
+  --radius-image: 12px;
+  --radius-input: 16px;
+  --radius-small-card: 16px;
+  --radius-artifact: 20px;
+  --radius-card: 24px;
+  --radius-pill: 9999px;
+
+  /* Elevation — reserved strictly for floating artifacts, popovers, overlays */
+  --shadow-popover: 0 0 0 1px rgba(0, 0, 0, 0.05), 0 4px 24px 0 rgba(0, 0, 0, 0.08);
+  --shadow-modal: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 8px 40px 0 rgba(0, 0, 0, 0.12);
+  --shadow-artifact: 0 0 0 1px rgba(4, 23, 43, 0.05), 0 20px 25px -5px rgba(0, 0, 0, 0.09), 0 8px 10px -6px rgba(0, 0, 0, 0.06);
+  --shadow-artifact-hover: 0 0 0 1px rgba(4, 23, 43, 0.08), 0 28px 36px -8px rgba(0, 0, 0, 0.12), 0 12px 16px -8px rgba(0, 0, 0, 0.07);
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 180ms;
+  --duration-base: 280ms;
+  --duration-slow: 600ms;
+
+  /* Density multiplier */
+  --density-pad: 1;
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #121316;
+  --bg-section-alt: #17191c;
+  --bg-card-neutral: #1d2024;
+  --bg-card-elevated: #1c1e22;
+  --bg-input: #17191c;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.1);
+  --bg-inverse: #ffffff;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a3a6af;
+  --text-tertiary: #878b94;
+  --text-muted: #6e727a;
+  --text-inverse: #17191c;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --shadow-popover: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 30px 0 rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 16px 48px 0 rgba(0, 0, 0, 0.55);
+  --shadow-artifact: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 20px 30px -5px rgba(0, 0, 0, 0.45);
+  --shadow-artifact-hover: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 28px 40px -8px rgba(0, 0, 0, 0.55);
+}
+
+[data-density='compact'] {
+  --density-pad: 0.78;
+}
