@@ -74,7 +74,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         // Non-JSON error body
       }
       const error = new ApiError(message, response.status, code, false, false, 'http');
-      logAuthFailure(path, method, startedAt, error, false, false);
+      logRelevantRequestFailure(path, method, startedAt, error, false, false);
       throw error;
     }
 
@@ -92,7 +92,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         false,
         'invalid-response',
       );
-      logAuthFailure(path, method, startedAt, error, false, false);
+      logRelevantRequestFailure(path, method, startedAt, error, false, false);
       throw error;
     }
 
@@ -107,7 +107,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         false,
         'invalid-response',
       );
-      logAuthFailure(path, method, startedAt, error, false, false);
+      logRelevantRequestFailure(path, method, startedAt, error, false, false);
       throw error;
     }
   } catch (err) {
@@ -125,7 +125,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         true,
         'timeout',
       );
-      logAuthFailure(path, method, startedAt, error, false, true);
+      logRelevantRequestFailure(path, method, startedAt, error, false, true);
       throw error;
     }
     const error = new ApiError(
@@ -138,14 +138,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       false,
       'network',
     );
-    logAuthFailure(path, method, startedAt, error, true, false);
+    logRelevantRequestFailure(path, method, startedAt, error, true, false);
     throw error;
   } finally {
     window.clearTimeout(timeout);
   }
 }
 
-function logAuthFailure(
+function logRelevantRequestFailure(
   path: string,
   method: string,
   startedAt: number,
@@ -153,8 +153,8 @@ function logAuthFailure(
   fetchRejected: boolean,
   timedOut: boolean,
 ) {
-  if (!path.startsWith('/api/auth/')) return;
-  console.warn('[MOSAIC auth request]', {
+  if (!path.startsWith('/api/auth/') && path.split('?')[0] !== '/api/ai/usage') return;
+  console.warn('[MOSAIC API request]', {
     endpoint: path,
     method,
     durationMs: Math.round(performance.now() - startedAt),

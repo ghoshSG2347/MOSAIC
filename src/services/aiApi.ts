@@ -40,9 +40,19 @@ export interface AIUsageReport {
   };
 }
 
+const usageRequests = new Map<AIUsageReport['period'], Promise<AIUsageReport>>();
+
 export const aiApi = {
   usage(period: AIUsageReport['period']) {
-    return apiRequest<AIUsageReport>(`/api/ai/usage?period=${period}`, { method: 'GET' });
+    const pending = usageRequests.get(period);
+    if (pending) return pending;
+    const request = apiRequest<AIUsageReport>(`/api/ai/usage?period=${period}`, { method: 'GET' });
+    usageRequests.set(period, request);
+    void request.then(
+      () => { if (usageRequests.get(period) === request) usageRequests.delete(period); },
+      () => { if (usageRequests.get(period) === request) usageRequests.delete(period); },
+    );
+    return request;
   },
   status() {
     return apiRequest<AIStatusResponse>('/api/ai/status', { method: 'GET' });

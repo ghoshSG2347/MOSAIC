@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, Clock3, Cpu, Layers3, Zap } from 'lucide-react';
+import { Activity, Clock3, Cpu, Layers3, RotateCw, Zap } from 'lucide-react';
 import { SurfaceCard } from '../ui/Card';
 import { aiApi, type AIUsageReport } from '../../services/aiApi';
-import { useToast } from '../../context/ToastContext';
+import { ApiError } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 function formatTokens(value: number) { return new Intl.NumberFormat().format(value); }
 
@@ -12,16 +13,24 @@ export function UsagePanel() {
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(Date.now());
   const [serverClockOffset, setServerClockOffset] = useState(0);
-  const { showToast } = useToast();
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const { refreshSession } = useAuth();
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    aiApi.usage(period).then((data) => { if (alive) { setReport(data); setServerClockOffset(Date.parse(data.generatedAt) - Date.now()); } }).catch((err) => {
-      if (alive) showToast('Could not load AI usage', { description: err instanceof Error ? err.message : 'Please try again.', tone: 'error' });
+    setReport(null);
+    setError(null);
+    aiApi.usage(period).then((data) => {
+      if (alive) { setReport(data); setServerClockOffset(Date.parse(data.generatedAt) - Date.now()); }
+    }).catch((err: unknown) => {
+      if (!alive) return;
+      if (err instanceof ApiError && err.status === 401) void refreshSession();
+      setError(err instanceof Error ? err.message : 'Usage data could not be loaded. Please try again.');
     }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [period, showToast]);
+  }, [period, retry, refreshSession]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -53,8 +62,14 @@ export function UsagePanel() {
     return () => { alive = false; };
   }, [period, report?.allowance.resetAt, report?.provider.resetAt, resetMs, providerResetMs]);
 
-  if (loading && !report) return <SurfaceCard padding="lg"><p className="text-sm text-[var(--text-secondary)]">Loading usage…</p></SurfaceCard>;
-  if (!report) return <SurfaceCard padding="lg"><p className="text-sm text-[var(--text-secondary)]">Usage data is unavailable right now.</p></SurfaceCard>;
+  if (loading && !report) return <section aria-live="polite" className="py-8 text-sm text-[var(--text-secondary)]">Loading usage information…</section>;
+  if (!report) return <section aria-live="polite" className="max-w-xl border-t border-[var(--border-subtle)] py-6">
+    <h2 className="font-serif text-[24px]">Usage data is unavailable</h2>
+    <p className="mt-2 text-sm text-[var(--text-secondary)]">{error || 'Usage data could not be loaded. Please try again.'}</p>
+    <button type="button" onClick={() => setRetry((value) => value + 1)} disabled={loading} className="mt-4 inline-flex min-h-10 items-center gap-2 border-b border-[var(--border-strong)] text-sm text-[var(--text-primary)] disabled:opacity-50">
+      <RotateCw size={14} className={loading ? 'animate-spin' : ''} /> {loading ? 'Retrying…' : 'Retry'}
+    </button>
+  </section>;
 
   const maxBar = Math.max(1, ...report.history.daily.map((day) => day.totalTokens));
   const percent = report.allowance.usagePercent ?? 0;
