@@ -25,7 +25,6 @@ const FOOTER_COLUMNS = [
     links: [
       { label: 'Log in', to: '/login' },
       { label: 'Create account', to: '/signup' },
-      { label: 'Reset password', to: '/forgot-password' },
       { label: 'Onboarding', to: '/onboarding' },
     ],
   },

@@ -34,7 +34,6 @@ export function ContextualTutorPanel({ spaceId, topicId, topicTitle }: Contextua
     if (!q) return;
     setLoading(true);
     setError(null);
-    setInput('');
     setTurns((prev) => [...prev, { role: 'user', text: q }]);
     try {
       const res = await spacesApi.askTutor(spaceId, {
@@ -43,7 +42,9 @@ export function ContextualTutorPanel({ spaceId, topicId, topicTitle }: Contextua
         mode,
       });
       setTurns((prev) => [...prev, { role: 'tutor', text: res.reply }]);
+      setInput('');
     } catch (err) {
+      setTurns((prev) => prev.slice(0, -1));
       setError(err instanceof Error ? err.message : 'Unable to reach AI tutor right now.');
     } finally {
       setLoading(false);
@@ -107,6 +108,7 @@ export function ContextualTutorPanel({ spaceId, topicId, topicTitle }: Contextua
         <input
           type="text"
           value={input}
+          disabled={loading}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -117,7 +119,7 @@ export function ContextualTutorPanel({ spaceId, topicId, topicTitle }: Contextua
           placeholder="Ask in context of this topic…"
           className="h-10 flex-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-input)] px-4 text-[14px] focus:border-[var(--text-primary)] focus:outline-none"
         />
-        <PillButton size="sm" loading={loading} disabled={!input.trim()} onClick={handleAsk}>
+        <PillButton size="sm" loading={loading} disabled={loading || !input.trim()} onClick={handleAsk}>
           <Send className="h-3.5 w-3.5" />
           Ask
         </PillButton>

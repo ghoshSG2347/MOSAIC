@@ -27,16 +27,18 @@ export function ResetPasswordPage() {
       setError('Passwords do not match.');
       return;
     }
+    if (!token) {
+      setError('This reset link is missing or invalid. Request a new link to continue.');
+      return;
+    }
     setSubmitting(true);
     try {
-      if (token) {
-        await authApi.resetPassword({ token, newPassword: password });
-      }
-    } catch {
-      // Preview state
+      await authApi.resetPassword({ token, newPassword: password });
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update your password.');
     } finally {
       setSubmitting(false);
-      setDone(true);
     }
   };
 
@@ -56,11 +58,10 @@ export function ResetPasswordPage() {
             <Check className="h-4 w-4 text-[var(--text-primary)]" />
           </div>
           <p className="text-[16px] font-[480] text-[var(--text-primary)]">
-            Password flow complete (preview)
+            Password updated
           </p>
           <p className="text-[14px] leading-relaxed text-[var(--text-secondary)]">
-            When connected to FastAPI + Neon PostgreSQL, your hashed password will update on the
-            server and active sessions will be rotated.
+            Your password was updated by the MOSAIC backend. Log in with your new password.
           </p>
           <PillLink to="/login" fullWidth>
             Continue to log in

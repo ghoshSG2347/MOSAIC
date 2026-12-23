@@ -19,10 +19,6 @@ export interface ProfilePatchPayload {
   interests?: string[];
 }
 
-export interface ForgotPasswordPayload {
-  email: string;
-}
-
 export interface ResetPasswordPayload {
   token: string;
   newPassword: string;
@@ -65,13 +61,6 @@ export const authApi = {
 
   me() {
     return apiRequest<User>('/api/auth/me', { method: 'GET', timeoutMs: 10000 });
-  },
-
-  forgotPassword(payload: ForgotPasswordPayload) {
-    return apiRequest<{ message: string }>('/api/auth/forgot-password', {
-      method: 'POST',
-      body: payload,
-    });
   },
 
   resetPassword(payload: ResetPasswordPayload) {

@@ -8,6 +8,8 @@ import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SignupPage } from './pages/auth/SignupPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { OnboardingPage } from './pages/onboarding/OnboardingPage';
 
 import { WorkspaceHomePage } from './pages/workspace/WorkspaceHomePage';
@@ -33,9 +35,8 @@ export function App() {
                 {/* Authentication & onboarding */}
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
-                <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
-                <Route path="/reset-password" element={<Navigate to="/login" replace />} />
-                <Route path="/verify-email" element={<Navigate to="/login" replace />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
                 <Route path="/onboarding" element={<OnboardingPage />} />
 
                 {/* Authenticated application workspace */}

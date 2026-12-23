@@ -8,20 +8,22 @@ import { authApi } from '../../services/authApi';
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
-  const [status, setStatus] = useState<'idle' | 'verified' | 'preview'>('idle');
+  const [status, setStatus] = useState<'idle' | 'verified'>('idle');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleVerify = async () => {
+    if (!token) {
+      setError('This verification link is missing its token. Open the link from your email.');
+      return;
+    }
     setLoading(true);
+    setError(null);
     try {
-      if (token) {
-        await authApi.verifyEmail({ token });
-        setStatus('verified');
-      } else {
-        setStatus('preview');
-      }
-    } catch {
-      setStatus('preview');
+      await authApi.verifyEmail({ token });
+      setStatus('verified');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not verify this email address.');
     } finally {
       setLoading(false);
     }
@@ -46,7 +48,7 @@ export function VerifyEmailPage() {
             <p className="text-[14px] leading-relaxed text-[var(--text-secondary)]">
               {token
                 ? 'Click below to confirm your verification token with the MOSAIC backend.'
-                : 'Email verification is ready to connect to /api/auth/verify-email. Use the button below to preview the confirmed state.'}
+                : 'Open the verification link sent to your email to confirm your address.'}
             </p>
             <PillButton fullWidth loading={loading} onClick={handleVerify}>
               Confirm email address
@@ -55,18 +57,19 @@ export function VerifyEmailPage() {
         ) : (
           <>
             <p className="text-[16px] font-[480] text-[var(--text-primary)]">
-              {status === 'verified' ? 'Email verified' : 'Verification preview confirmed'}
+              Email verified
             </p>
             <p className="text-[14px] leading-relaxed text-[var(--text-secondary)]">
               {status === 'verified'
                 ? 'Your address is verified. You can now continue into your workspace.'
-                : 'In production, this confirmation validates your server-issued email token.'}
+                : ''}
             </p>
             <PillLink to="/onboarding" fullWidth>
               Continue to onboarding
             </PillLink>
           </>
         )}
+        {error ? <p className="text-[13px] text-[var(--color-sienna-brown)]" role="alert">{error}</p> : null}
       </div>
     </AuthShell>
   );
