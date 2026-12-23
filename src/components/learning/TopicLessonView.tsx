@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Lightbulb, Sparkles, RefreshCw, Check, AlertCircle } from 'lucide-react';
+import { Lightbulb, Sparkles, RefreshCw, Check, AlertCircle, BookOpen, Eye, Wrench, Brain } from 'lucide-react';
 import { PillButton } from '../ui/Button';
 import { GhostTag } from '../ui/Badge';
 import { NeutralCard, SurfaceCard } from '../ui/Card';
@@ -111,7 +111,19 @@ export function TopicLessonView({
         </div>
       ) : null}
 
+      <nav aria-label="Ways to work with this lesson" className="mosaic-lesson-path">
+        <span className="mosaic-lesson-path-label">Choose a way in</span>
+        <div className="flex flex-wrap gap-2">
+          <a href="#lesson-explanation" className="mosaic-lesson-mode"><BookOpen size={14}/> Explain</a>
+          {lesson.visual_representation ? <a href="#lesson-visual" className="mosaic-lesson-mode"><Eye size={14}/> Visualise</a> : null}
+          {lesson.worked_examples.length ? <a href="#lesson-examples" className="mosaic-lesson-mode"><Wrench size={14}/> Demonstrate</a> : null}
+          {lesson.knowledge_checks.length ? <a href="#lesson-check" className="mosaic-lesson-mode"><Brain size={14}/> Challenge</a> : null}
+        </div>
+        <p>These paths use the material already available in this saved lesson.</p>
+      </nav>
+
       {/* Intuitive intro & explanation */}
+      <section id="lesson-explanation" className="scroll-mt-24">
       {lesson.intuitive_intro ? (
         <div className="rounded-[18px] bg-[var(--bg-card-neutral)] p-5">
           <p className="text-[12px] font-[500] uppercase tracking-[0.06em] text-[var(--text-tertiary)]">
@@ -144,9 +156,10 @@ export function TopicLessonView({
           </p>
         </div>
       ) : null}
+      </section>
 
       {lesson.visual_representation ? (
-        <div className="rounded-[16px] bg-[var(--bg-card-neutral)] p-4">
+        <div id="lesson-visual" className="scroll-mt-24 rounded-[16px] bg-[var(--bg-card-neutral)] p-4">
           <p className="text-[12px] font-[500] uppercase tracking-[0.06em] text-[var(--text-tertiary)] mb-2">
             Visual trace
           </p>
@@ -259,7 +272,7 @@ export function TopicLessonView({
 
       {/* Worked examples */}
       {lesson.worked_examples.length > 0 ? (
-        <div className="space-y-4">
+        <div id="lesson-examples" className="scroll-mt-24 space-y-4">
           <h3 className="font-serif text-[22px] font-normal text-[var(--text-primary)]">
             Worked examples
           </h3>
@@ -308,7 +321,7 @@ export function TopicLessonView({
 
       {/* Knowledge checks */}
       {lesson.knowledge_checks.length > 0 ? (
-        <div className="space-y-4">
+        <div id="lesson-check" className="scroll-mt-24 space-y-4">
           <h3 className="font-serif text-[22px] font-normal text-[var(--text-primary)]">
             Check your understanding
           </h3>

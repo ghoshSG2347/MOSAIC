@@ -1,0 +1,156 @@
+/* Learning Space's focused night palette. Scoped so the rest of MOSAIC keeps its theme. */
+.mosaic-space-theme {
+  --bg-canvas: #171816;
+  --bg-section-alt: #1d1f1c;
+  --bg-card-neutral: #252722;
+  --bg-card-elevated: #20221f;
+  --bg-input: #1d1f1c;
+  --bg-hover: rgba(229, 223, 211, 0.055);
+  --bg-active: rgba(188, 169, 228, 0.13);
+  --bg-inverse: #c5b3e8;
+  --text-primary: #eeeae2;
+  --text-secondary: #b2b0aa;
+  --text-tertiary: #898a84;
+  --text-muted: #73756f;
+  --text-inverse: #171816;
+  --border-subtle: #343630;
+  --border-strong: #4a4c44;
+  --accent-bg: #302a3d;
+  --accent-fg: #c5b3e8;
+  --color-blush-peach: #302a3d;
+  --color-sienna-brown: #d1b3ef;
+  min-height: 100vh;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.mosaic-space-theme aside[aria-label="Workspace navigation"] {
+  color: var(--text-primary);
+}
+
+.mosaic-space-theme [role="tablist"] {
+  gap: 0.25rem;
+  border-color: var(--border-subtle);
+  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+}
+
+.mosaic-space-theme [role="tab"] {
+  min-height: 46px;
+  padding-inline: 1rem;
+}
+
+.mosaic-space-theme [role="tab"][aria-selected="true"]::after {
+  background: #c5b3e8;
+  height: 2px;
+}
+
+.mosaic-space-theme [role="tab"] > span[aria-hidden="true"] {
+  background: #c5b3e8;
+}
+
+.mosaic-space-theme .mosaic-mastery,
+.mosaic-space-theme .mosaic-next-focus {
+  position: relative;
+  overflow: hidden;
+}
+
+.mosaic-space-theme .mosaic-next-focus {
+  border-color: rgba(197, 179, 232, 0.25);
+  background-image: linear-gradient(115deg, rgba(197, 179, 232, 0.08), transparent 56%);
+}
+
+.mosaic-space-theme .mosaic-module {
+  border-radius: 12px;
+  background: rgba(32, 34, 31, 0.78);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.mosaic-space-theme .mosaic-module:focus-within {
+  border-color: rgba(197, 179, 232, 0.55);
+}
+
+.mosaic-space-theme .mosaic-topic-header {
+  border-color: rgba(197, 179, 232, 0.22);
+  background-image: linear-gradient(135deg, rgba(197, 179, 232, 0.055), transparent 48%);
+}
+
+.mosaic-space-theme .mosaic-topic:focus-visible {
+  outline: 2px solid #c5b3e8;
+  outline-offset: -2px;
+}
+
+.mosaic-space-theme input,
+.mosaic-space-theme select,
+.mosaic-space-theme textarea {
+  color: var(--text-primary);
+  color-scheme: dark;
+}
+
+.mosaic-space-theme select option {
+  background: #20221f;
+  color: #eeeae2;
+}
+
+.mosaic-space-theme ::selection {
+  color: #171816;
+  background: #c5b3e8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mosaic-space-theme .mosaic-module {
+    transition: none;
+  }
+}
+
+.mosaic-lesson-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mosaic-lesson-path-label {
+  margin-right: 0.2rem;
+  color: var(--text-tertiary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.mosaic-lesson-mode {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  text-decoration: none;
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+
+.mosaic-lesson-mode:hover,
+.mosaic-lesson-mode:focus-visible {
+  border-color: rgba(197, 179, 232, 0.55);
+  background: rgba(197, 179, 232, 0.08);
+  color: var(--text-primary);
+}
+
+.mosaic-lesson-path > p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 0.72rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mosaic-lesson-mode {
+    transition: none;
+  }
+}

@@ -25,6 +25,7 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
 import { spacesApi } from '../../services/spacesApi';
 import { cn } from '../../utils/cn';
+import '../../styles/learning-space.css';
 import type {
   AdaptiveTopicStatus,
   ConceptNode,
@@ -233,7 +234,7 @@ export function LearningSpaceDetailPage() {
     selectedTopic?.interactive_kind || space.experimentKind || 'api-lab';
 
   const handleGenerateLesson = async (regenerate = false) => {
-    if (!selectedTopic) return;
+    if (!selectedTopic || lessonLoading) return;
     setLessonLoading(true);
     try {
       const res = await spacesApi.generateTopicLesson(space.id, selectedTopic.id, regenerate);
@@ -359,6 +360,7 @@ export function LearningSpaceDetailPage() {
   };
 
   return (
+    <div className="mosaic-space-theme">
     <WorkspaceLayout>
       {/* Back + Space Title */}
       <div className="mb-6">
@@ -445,9 +447,9 @@ export function LearningSpaceDetailPage() {
                 </p>
               ) : null}
             </NeutralCard>
-            <SurfaceCard padding="md" className="lg:col-span-4 flex flex-col justify-between">
+            <SurfaceCard padding="md" className="mosaic-mastery lg:col-span-4 flex flex-col justify-between">
               <div>
-                <GhostTag>Adaptive mastery</GhostTag>
+                <GhostTag>Understanding recorded</GhostTag>
                 <p className="mt-2 font-serif text-[36px] font-normal leading-none text-[var(--text-primary)]">
                   {masteredCount}
                   <span className="text-[20px] text-[var(--text-tertiary)]"> / {totalCount}</span>
@@ -472,9 +474,16 @@ export function LearningSpaceDetailPage() {
           </div>
 
           {nextRecommendedTopic ? (
-            <SurfaceCard padding="md" className="flex flex-wrap items-center justify-between gap-4">
+            <SurfaceCard padding="md" className="mosaic-next-focus flex flex-wrap items-center justify-between gap-4">
               <div>
-                <GhostTag>Recommended next topic</GhostTag>
+                <GhostTag>
+                  Suggested focus ·{' '}
+                  {learningPath[nextRecommendedTopic.id]?.status === 'in-progress'
+                    ? 'already in progress'
+                    : learningPath[nextRecommendedTopic.id]?.status === 'ready'
+                      ? 'marked ready'
+                      : 'first in curriculum'}
+                </GhostTag>
                 <p className="mt-1 text-[17px] font-[480] text-[var(--text-primary)]">
                   {nextRecommendedTopic.title}
                 </p>
@@ -581,6 +590,7 @@ export function LearningSpaceDetailPage() {
                 </span>
               </div>
               <LearningMap
+                dark
                 concepts={space.concepts}
                 selectedId={selectedConcept.id}
                 onOpen={(node) => {
@@ -618,7 +628,7 @@ export function LearningSpaceDetailPage() {
                   return (
                     <div
                       key={mod.id}
-                      className="rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] overflow-hidden"
+                      className="mosaic-module rounded-[16px] border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] overflow-hidden"
                     >
                       <button
                         type="button"
@@ -652,7 +662,7 @@ export function LearningSpaceDetailPage() {
                                 type="button"
                                 onClick={() => setSelectedTopicId(t.id)}
                                 className={cn(
-                                  'w-full px-4 py-2.5 text-left transition-colors cursor-pointer',
+                                  'mosaic-topic w-full px-4 py-2.5 text-left transition-colors cursor-pointer',
                                   isSel
                                     ? 'bg-[var(--bg-card-neutral)]'
                                     : 'hover:bg-[var(--bg-section-alt)]',
@@ -687,7 +697,7 @@ export function LearningSpaceDetailPage() {
               <div className="lg:col-span-8 space-y-6">
                 {selectedTopic ? (
                   <>
-                    <SurfaceCard padding="lg" className="space-y-5">
+                    <SurfaceCard padding="lg" className="mosaic-topic-header space-y-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <GhostTag>{selectedTopicModule?.stage_label || 'Topic'}</GhostTag>
@@ -1108,5 +1118,6 @@ export function LearningSpaceDetailPage() {
         </div>
       )}
     </WorkspaceLayout>
+    </div>
   );
 }
