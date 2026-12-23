@@ -10,6 +10,7 @@ from app.ai.prompts import AIMode, SYSTEM_PROMPTS
 from app.ai.schemas import AIResponse, AIUsageInfo
 from app.core.security import RateLimiter
 from app.models.models import AIUsageRecord
+from app.ai.usage import tracked_text
 
 logger = logging.getLogger("mosaic.ai.usage")
 
@@ -49,20 +50,27 @@ def run_ai_task(
     mode: AIMode,
     user_prompt: str,
     db: Session | None = None,
+    user=None,
 ) -> AIResponse:
-    ai_rate_limiter.check(f"ai:{user_id}")
+    if db is None or user is None:
+        ai_rate_limiter.check(f"ai:{user_id}")
+        system_instruction = SYSTEM_PROMPTS[mode]
+        try:
+            text, usage = generate_text(system_instruction, user_prompt)
+        except HTTPException as exc:
+            _record_usage(db, user_id, mode, f"error_{exc.status_code}", usage=None)
+            raise
+        except Exception:
+            _record_usage(db, user_id, mode, "error_unexpected", usage=None)
+            raise
+        _record_usage(db, user_id, mode, "success", usage=usage)
+        return AIResponse(mode=mode, model=ai_config.model, content=text, usage=AIUsageInfo(
+            prompt_tokens=usage.get("prompt_tokens") or 0,
+            response_tokens=usage.get("response_tokens") or 0,
+            total_tokens=usage.get("total_tokens") or 0,
+        ))
     system_instruction = SYSTEM_PROMPTS[mode]
-    try:
-        text, usage = generate_text(system_instruction, user_prompt)
-    except HTTPException as exc:
-        outcome = f"error_{exc.status_code}"
-        _record_usage(db, user_id, mode, outcome, usage=None)
-        raise
-    except Exception:
-        _record_usage(db, user_id, mode, "error_unexpected", usage=None)
-        raise
-
-    _record_usage(db, user_id, mode, "success", usage=usage)
+    text, usage = tracked_text(db, user, mode, system_instruction, user_prompt)
     return AIResponse(
         mode=mode,
         model=ai_config.model,

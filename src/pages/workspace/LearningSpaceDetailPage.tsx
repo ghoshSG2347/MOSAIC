@@ -583,6 +583,11 @@ export function LearningSpaceDetailPage() {
               <LearningMap
                 concepts={space.concepts}
                 selectedId={selectedConcept.id}
+                onOpen={(node) => {
+                  const topic = allTopics.find((item) => item.id === node.id || item.title === node.title);
+                  if (topic) setSelectedTopicId(topic.id);
+                  setActiveTab('learn');
+                }}
                 onSelect={(node) => {
                   setSelectedConceptId(node.id);
                   if (curriculum) {
@@ -879,6 +884,7 @@ export function LearningSpaceDetailPage() {
           <LearningMap
             concepts={space.concepts}
             selectedId={selectedConcept.id}
+            onOpen={() => setActiveTab('learn')}
             onSelect={(node) => setSelectedConceptId(node.id)}
           />
           {curriculum ? (

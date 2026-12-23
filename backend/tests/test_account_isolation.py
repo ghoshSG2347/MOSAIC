@@ -88,12 +88,34 @@ class TestMultiUserDataIsolation(unittest.TestCase):
             self.assertEqual(r_a2.status_code, 201, r_a2.text)
             a2 = r_a2.json()
             a2_id = a2["id"]
+            r_a3 = client_a.post(
+                "/api/spaces",
+                json={"title": "Alice Third Space", "subject": "Programming", "goal": "Learn Rust"},
+                headers=ORIGIN_HEADERS,
+            )
+            self.assertEqual(r_a3.status_code, 403, r_a3.text)
 
             # 3. A sees A1 & A2; B sees empty list
             spaces_a = client_a.get("/api/spaces").json()
             self.assertEqual(len(spaces_a), 2)
             spaces_b = client_b.get("/api/spaces").json()
             self.assertEqual(spaces_b, [])
+
+            # Generate one real Gemini response for A and verify provider metadata
+            # is persisted into A's private usage report.
+            r_ai_a = client_a.post(
+                "/api/ai/explain",
+                json={"topic": "What is a binary search tree?", "level": "beginner"},
+                headers=ORIGIN_HEADERS,
+            )
+            self.assertEqual(r_ai_a.status_code, 200, r_ai_a.text)
+            usage_a = r_ai_a.json()["usage"]
+            report_a = client_a.get("/api/ai/usage?period=today").json()
+            self.assertEqual(report_a["today"]["requests"], 1)
+            self.assertEqual(report_a["today"]["totalTokens"], usage_a["total_tokens"])
+            self.assertEqual(report_a["today"]["inputTokens"], usage_a["prompt_tokens"])
+            self.assertEqual(report_a["today"]["outputTokens"], usage_a["response_tokens"])
+            self.assertEqual(client_b.get("/api/ai/usage?period=today").json()["today"]["requests"], 0)
 
             # 4. IDOR checks: B cannot read, update, delete, or touch nested resources of A1 or A2
             self.assertEqual(client_b.get(f"/api/spaces/{a1_id}").status_code, 404)
@@ -309,6 +331,18 @@ class TestMultiUserDataIsolation(unittest.TestCase):
             self.assertEqual(r_upd.status_code, 200)
             self.assertEqual(r_upd.json()["title"], "Alice Space A1 Renamed")
 
+            # Rename is persisted for the authenticated owner after a fresh session.
+            self.assertEqual(client_a.post("/api/auth/logout", headers=ORIGIN_HEADERS).status_code, 204)
+            self.assertEqual(
+                client_a.post(
+                    "/api/auth/login",
+                    json={"email": email_a, "password": pwd_a},
+                    headers=ORIGIN_HEADERS,
+                ).status_code,
+                200,
+            )
+            self.assertEqual(client_a.get(f"/api/spaces/{a1_id}").json()["title"], "Alice Space A1 Renamed")
+
             # 10. B creates B1 -> only B sees B1; A only sees A1 & A2
             r_b1 = client_b.post(
                 "/api/spaces",
@@ -317,13 +351,28 @@ class TestMultiUserDataIsolation(unittest.TestCase):
             )
             self.assertEqual(r_b1.status_code, 201)
             self.assertEqual([s["title"] for s in client_b.get("/api/spaces").json()], ["Bob Space B1"])
+            r_ai_b = client_b.post(
+                "/api/ai/explain",
+                json={"topic": "What is a stack data structure?", "level": "beginner"},
+                headers=ORIGIN_HEADERS,
+            )
+            self.assertEqual(r_ai_b.status_code, 200, r_ai_b.text)
+            self.assertEqual(client_b.get("/api/ai/usage?period=today").json()["today"]["requests"], 1)
+            self.assertEqual(client_a.get("/api/ai/usage?period=today").json()["today"]["requests"], 1)
             a_titles = {s["title"] for s in client_a.get("/api/spaces").json()}
             self.assertEqual(a_titles, {"Alice Space A1 Renamed", "Alice Python Mastery"})
+
+            # Delete the second space and verify it is gone after a fresh read;
+            # another account cannot use the same endpoint to delete the first.
+            self.assertEqual(client_a.delete(f"/api/spaces/{a2_id}", headers=ORIGIN_HEADERS).status_code, 204)
+            self.assertEqual(client_a.get(f"/api/spaces/{a2_id}").status_code, 404)
+            self.assertEqual([s["title"] for s in client_a.get("/api/spaces").json()], ["Alice Space A1 Renamed"])
+            self.assertEqual(client_b.delete(f"/api/spaces/{a1_id}", headers=ORIGIN_HEADERS).status_code, 404)
 
             # 11. B clears all own spaces -> A's spaces are untouched
             self.assertEqual(client_b.delete("/api/spaces", headers=ORIGIN_HEADERS).status_code, 204)
             self.assertEqual(client_b.get("/api/spaces").json(), [])
-            self.assertEqual(len(client_a.get("/api/spaces").json()), 2)
+            self.assertEqual(len(client_a.get("/api/spaces").json()), 1)
 
             # 12. B logs out & back in -> stays isolated
             self.assertEqual(

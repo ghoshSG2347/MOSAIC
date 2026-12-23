@@ -434,6 +434,9 @@ class AIUsageRecord(Base):
     __table_args__ = (
         Index("ix_ai_usage_user_id", "user_id"),
         Index("ix_ai_usage_created_at", "created_at"),
+        Index("ix_ai_usage_user_created", "user_id", "created_at"),
+        Index("ix_ai_usage_provider_model_created", "provider", "model", "created_at"),
+        Index("ix_ai_usage_user_fingerprint_created", "user_id", "prompt_fingerprint", "created_at"),
     )
 
     id: Mapped[UUID] = mapped_column(
@@ -445,11 +448,21 @@ class AIUsageRecord(Base):
         nullable=False,
     )
     capability: Mapped[str] = mapped_column(String(64), nullable=False)
+    provider: Mapped[str] = mapped_column(String(64), nullable=False, default="google-gemini", server_default="google-gemini")
     model: Mapped[str] = mapped_column(String(128), nullable=False)
+    # Intentionally not a foreign key: usage history survives Learning Space deletion.
+    learning_space_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True), nullable=True)
+    learning_space_title: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    request_id: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    prompt_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     prompt_tokens: Mapped[int | None] = mapped_column(nullable=True)
     response_tokens: Mapped[int | None] = mapped_column(nullable=True)
     total_tokens: Mapped[int | None] = mapped_column(nullable=True)
     outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="success", server_default="success")
+    usage_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    usage_metadata: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

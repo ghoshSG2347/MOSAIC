@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { PillButton } from './Button';
 
@@ -82,7 +82,7 @@ export function Modal({
 interface ConfirmDialogProps {
   open: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | boolean | Promise<void | boolean>;
   title: string;
   description: string;
   confirmLabel: string;
@@ -98,18 +98,25 @@ export function ConfirmDialog({
   confirmLabel,
   destructive = false,
 }: ConfirmDialogProps) {
+  const [confirming, setConfirming] = useState(false);
   return (
     <Modal open={open} onClose={onClose} title={title} description={description} maxWidthClass="max-w-md">
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <PillButton variant="ghost" size="md" onClick={onClose}>
+        <PillButton variant="ghost" size="md" onClick={onClose} disabled={confirming}>
           Cancel
         </PillButton>
         <PillButton
           variant={destructive ? 'danger' : 'filled'}
           size="md"
-          onClick={() => {
-            onConfirm();
-            onClose();
+          loading={confirming}
+          onClick={async () => {
+            setConfirming(true);
+            try {
+              const result = await onConfirm();
+              if (result !== false) onClose();
+            } finally {
+              setConfirming(false);
+            }
           }}
         >
           {confirmLabel}

@@ -25,17 +25,19 @@ class AIConfig:
     def total_timeout_seconds(self) -> float:
         return 26.0
 
-    @property
-    def daily_limit_free(self) -> int:
-        return 25
+    def daily_token_limit(self, plan: str) -> int:
+        return {
+            "free": settings.free_daily_token_limit,
+            "plus": settings.plus_daily_token_limit,
+            "pro": settings.pro_daily_token_limit,
+            "team": settings.teams_daily_token_limit,
+        }.get(plan.lower(), settings.free_daily_token_limit)
 
-    @property
-    def daily_limit_plus(self) -> int:
-        return 150
+    def input_token_limit(self, plan: str) -> int:
+        return settings.free_max_input_tokens_per_request if plan.lower() == "free" else settings.paid_max_input_tokens_per_request
 
-    @property
-    def daily_limit_team(self) -> int:
-        return 500
+    def output_token_limit(self, plan: str) -> int:
+        return settings.free_max_output_tokens_per_request if plan.lower() == "free" else settings.paid_max_output_tokens_per_request
 
 
 ai_config = AIConfig()

@@ -31,6 +31,20 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
 
+    # MOSAIC application limits (not Google's provider quota limits).
+    free_daily_token_limit: int = 100_000
+    plus_daily_token_limit: int = 500_000
+    pro_daily_token_limit: int = 2_000_000
+    teams_daily_token_limit: int = 5_000_000
+    free_max_input_tokens_per_request: int = 16_000
+    free_max_output_tokens_per_request: int = 4_000
+    paid_max_input_tokens_per_request: int = 32_000
+    paid_max_output_tokens_per_request: int = 8_000
+    ai_requests_per_minute: int = 20
+    ai_max_concurrent_requests: int = 1
+    provider_safety_tokens_24h: int = 500_000
+    free_max_learning_spaces: int = 2
+
     # Optional email provider configuration (not configured by default)
     email_provider: str = ""
     smtp_host: str = ""

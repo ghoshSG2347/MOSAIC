@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Search, LayoutGrid, List, Archive, Trash2, Pencil, Layers } from 'lucide-react';
+import { Plus, Search, LayoutGrid, List, Archive, Trash2, Pencil, Layers, MoreVertical } from 'lucide-react';
 import { WorkspaceLayout } from '../../components/layout/WorkspaceLayout';
 import { PillButton } from '../../components/ui/Button';
 import { Input, Select, Textarea } from '../../components/ui/Input';
@@ -39,6 +39,7 @@ export function LearningSpacesPage() {
   const [deleteTarget, setDeleteTarget] = useState<LearningSpace | null>(null);
   const [creating, setCreating] = useState(false);
   const [renaming, setRenaming] = useState(false);
+  const [menuSpaceId, setMenuSpaceId] = useState<string | null>(null);
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
@@ -256,7 +257,7 @@ export function LearningSpacesPage() {
               <div
                 key={space.id}
                 className={cn(
-                  'rounded-[24px] bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] p-5 transition-colors hover:border-[var(--border-strong)]',
+                  'group rounded-[24px] bg-[var(--bg-card-elevated)] border border-[var(--border-subtle)] p-5 transition-colors hover:border-[var(--border-strong)]',
                   viewMode === 'grid'
                     ? 'flex flex-col justify-between'
                     : 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between',
@@ -310,56 +311,18 @@ export function LearningSpacesPage() {
                     >
                       Open →
                     </Link>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        title="Rename"
-                        aria-label={`Rename ${space.title}`}
-                        onClick={() => {
-                          setRenameTarget(space);
-                          setRenameValue(space.title);
-                        }}
-                        className="rounded-full p-1.5 text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
+                    <div className="relative">
+                      <button type="button" aria-label={`Manage ${space.title}`} aria-haspopup="menu" aria-expanded={menuSpaceId === space.id} onClick={() => setMenuSpaceId(menuSpaceId === space.id ? null : space.id)} className="rounded-full p-1.5 text-[var(--text-tertiary)] opacity-100 transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100">
+                        <MoreVertical className="h-4 w-4" />
                       </button>
-                      <button
-                        type="button"
-                        title={space.status === 'archived' ? 'Restore' : 'Archive'}
-                        aria-label={
-                          space.status === 'archived'
-                            ? `Restore ${space.title}`
-                            : `Archive ${space.title}`
-                        }
-                        onClick={async () => {
-                          const next = space.status === 'archived' ? 'active' : 'archived';
-                          try {
-                            await setSpaceStatus(space.id, next);
-                            showToast(
-                              next === 'archived'
-                                ? 'Learning Space archived'
-                                : 'Learning Space restored',
-                            );
-                          } catch (err) {
-                            showToast('Could not update status', {
-                              description: err instanceof Error ? err.message : 'Please try again.',
-                              tone: 'error',
-                            });
-                          }
-                        }}
-                        className="rounded-full p-1.5 text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
-                      >
-                        <Archive className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Delete"
-                        aria-label={`Delete ${space.title}`}
-                        onClick={() => setDeleteTarget(space)}
-                        className="rounded-full p-1.5 text-[var(--text-tertiary)] hover:bg-[var(--bg-hover)] hover:text-[var(--color-sienna-brown)] cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {menuSpaceId === space.id && <>
+                        <button aria-label="Close menu" className="fixed inset-0 z-20 cursor-default" onClick={() => setMenuSpaceId(null)} />
+                        <div role="menu" className="absolute bottom-full right-0 z-30 mb-1 min-w-[154px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] p-1.5 shadow-[var(--shadow-popover)]">
+                          <button role="menuitem" onClick={() => { setRenameTarget(space); setRenameValue(space.title); setMenuSpaceId(null); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"><Pencil size={14}/>Rename</button>
+                          <button role="menuitem" onClick={async () => { setMenuSpaceId(null); const next = space.status === 'archived' ? 'active' : 'archived'; try { await setSpaceStatus(space.id, next); showToast(next === 'archived' ? 'Learning Space archived' : 'Learning Space restored'); } catch (err) { showToast('Could not update status', { description: err instanceof Error ? err.message : 'Please try again.', tone: 'error' }); } }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"><Archive size={14}/>{space.status === 'archived' ? 'Restore' : 'Archive'}</button>
+                          <button role="menuitem" onClick={() => { setDeleteTarget(space); setMenuSpaceId(null); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-[var(--color-sienna-brown)] hover:bg-[var(--bg-hover)]"><Trash2 size={14}/>Delete</button>
+                        </div>
+                      </>}
                     </div>
                   </div>
                 </div>
@@ -502,6 +465,7 @@ export function LearningSpacesPage() {
         open={Boolean(renameTarget)}
         onClose={() => setRenameTarget(null)}
         title="Rename Learning Space"
+        description={renameTarget ? `Current name: ${renameTarget.title}` : undefined}
         maxWidthClass="max-w-md"
       >
         <form onSubmit={handleRenameSubmit} className="space-y-4">
@@ -530,16 +494,18 @@ export function LearningSpacesPage() {
             try {
               await deleteSpace(deleteTarget.id);
               showToast('Learning Space deleted');
+              setDeleteTarget(null);
             } catch (err) {
               showToast('Could not delete Learning Space', {
                 description: err instanceof Error ? err.message : 'Please try again.',
                 tone: 'error',
               });
+              return false;
             }
           }
         }}
         title="Delete Learning Space?"
-        description={`This permanently removes "${deleteTarget?.title}" and its saved attempts, assessments, and activity from your account.`}
+        description={`Delete “${deleteTarget?.title}”? Its learning progress, saved lessons, experiments, attempts, assessments, and activity may be permanently deleted.`}
         confirmLabel="Delete space"
         destructive
       />

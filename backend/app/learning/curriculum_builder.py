@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.ai.client import generate_json
+from app.ai.usage import tracked_json
 from app.ai.config import ai_config
 from app.learning.blueprints import get_blueprint_for_goal
 from app.learning.schemas import (
@@ -18,6 +19,8 @@ from app.learning.schemas import (
     TopicProgressState,
 )
 from app.learning.validator import iter_all_topics, validate_curriculum
+from app.models.models import User
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("mosaic.learning.curriculum")
 
@@ -134,6 +137,8 @@ def build_curriculum(
     goal: GoalAnalysis,
     *,
     use_ai_for_unblueprinted: bool = True,
+    db: Session | None = None,
+    user: User | None = None,
 ) -> CurriculumDocument:
     """Build a subject-aware, validated CurriculumDocument for a GoalAnalysis."""
     now = _now_iso()
@@ -164,14 +169,18 @@ def build_curriculum(
                 f"Intended scope: {goal.intended_scope}\n"
             )
             try:
-                data, _usage = generate_json(
-                    _AI_CURRICULUM_PROMPT,
-                    prompt,
-                    temperature=0.3,
-                    request_timeout_seconds=26.0,
-                    total_timeout_seconds=42.0,
-                    max_output_tokens=6144,
-                )
+                if db is not None and user is not None:
+                    data, _usage = tracked_json(db, user, "curriculum_generation", _AI_CURRICULUM_PROMPT, prompt,
+                        temperature=0.3, request_timeout_seconds=26.0, total_timeout_seconds=42.0, max_output_tokens=6144)
+                else:
+                    data, _usage = generate_json(
+                        _AI_CURRICULUM_PROMPT,
+                        prompt,
+                        temperature=0.3,
+                        request_timeout_seconds=26.0,
+                        total_timeout_seconds=42.0,
+                        max_output_tokens=6144,
+                    )
                 ai_mods = _parse_ai_modules(data.get("modules") or [])
                 if ai_mods:
                     modules = ai_mods
@@ -246,6 +255,10 @@ def expand_curriculum_safely(
     curriculum: CurriculumDocument,
     goal: GoalAnalysis,
     expansion_prompt: str,
+    *,
+    db: Session | None = None,
+    user: User | None = None,
+    space_id: Any = None,
 ) -> tuple[CurriculumDocument, int]:
     """Expand an existing curriculum with new AI-generated module(s)/topic(s) without destroying existing IDs/progress."""
     existing_slugs = {t.slug for t in iter_all_topics(curriculum.modules, curriculum.tracks)}
@@ -259,14 +272,19 @@ def expand_curriculum_safely(
         f"Learner expansion request: {expansion_prompt.strip()}\n"
         "Return 1-2 NEW modules or supplementary topics that extend the curriculum cleanly."
     )
-    data, _usage = generate_json(
-        _AI_CURRICULUM_PROMPT,
-        prompt,
-        temperature=0.35,
-        request_timeout_seconds=24.0,
-        total_timeout_seconds=38.0,
-        max_output_tokens=4096,
-    )
+    if db is not None and user is not None:
+        data, _usage = tracked_json(db, user, "curriculum_expansion", _AI_CURRICULUM_PROMPT, prompt,
+            temperature=0.35, request_timeout_seconds=24.0, total_timeout_seconds=38.0,
+            max_output_tokens=4096, space_id=space_id)
+    else:
+        data, _usage = generate_json(
+            _AI_CURRICULUM_PROMPT,
+            prompt,
+            temperature=0.35,
+            request_timeout_seconds=24.0,
+            total_timeout_seconds=38.0,
+            max_output_tokens=4096,
+        )
     new_mods = _parse_ai_modules(data.get("modules") or [], start_order=len(curriculum.modules) + 1)
 
     added_topics = 0

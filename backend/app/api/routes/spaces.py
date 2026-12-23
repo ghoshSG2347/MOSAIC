@@ -4,12 +4,12 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, desc, select
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.ai.client import generate_text
+from app.ai.usage import tracked_text
+from app.core.config import settings
 from app.ai.config import ai_config
-from app.ai.orchestrator import _record_usage, ai_rate_limiter
 from app.api.deps import get_current_user, require_same_origin
 from app.db.session import get_db
 from app.learning.curriculum_builder import (
@@ -445,14 +445,16 @@ def list_spaces(
 def analyze_learning_goal(
     payload: AnalyzeGoalRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Analyze a learner's goal before creating a Learning Space."""
-    ai_rate_limiter.check(f"goal:{current_user.id}")
     analysis = analyze_goal(
         payload.goal.strip(),
         subject_hint=payload.subjectHint.strip(),
         familiarity=payload.familiarity.strip(),
         use_ai=ai_config.is_configured,
+        db=db,
+        user=current_user,
     )
     return analysis.model_dump()
 
@@ -467,6 +469,13 @@ def create_space(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    if current_user.plan == "free":
+        db.execute(select(User.id).where(User.id == current_user.id).with_for_update()).scalar_one()
+        active_count = db.execute(select(func.count(LearningSpace.id)).where(
+            LearningSpace.user_id == current_user.id, LearningSpace.status == "active"
+        )).scalar_one()
+        if int(active_count or 0) >= settings.free_max_learning_spaces:
+            raise HTTPException(status_code=403, detail=f"Free plan allows {settings.free_max_learning_spaces} active Learning Spaces. Archive or delete a space, or choose another plan.")
     title = payload.title.strip()
     if not title:
         raise HTTPException(status_code=400, detail="Learning Space title is required.")
@@ -484,9 +493,11 @@ def create_space(
         goal_text if raw_goal else f"{title}. {goal_text}",
         subject_hint=subject if subject.lower() != "general" else "",
         familiarity=familiarity,
-        use_ai=ai_config.is_configured,
+        # Creating a space is a local/persisted operation. AI goal analysis is
+        # available through the explicit Analyze action before creation.
+        use_ai=False,
     )
-    curriculum_doc = build_curriculum(analysis, use_ai_for_unblueprinted=ai_config.is_configured)
+    curriculum_doc = build_curriculum(analysis, use_ai_for_unblueprinted=False)
     learning_path = compute_adaptive_path(curriculum_doc, existing_path={})
     projected_concepts = project_curriculum_to_concepts(curriculum_doc, learning_path)
 
@@ -614,6 +625,13 @@ def update_space(
     if payload.status is not None:
         if payload.status not in ALLOWED_SPACE_STATUSES:
             raise HTTPException(status_code=400, detail="Invalid space status.")
+        if current_user.plan == "free" and payload.status == "active" and space.status != "active":
+            db.execute(select(User.id).where(User.id == current_user.id).with_for_update()).scalar_one()
+            active_count = db.execute(select(func.count(LearningSpace.id)).where(
+                LearningSpace.user_id == current_user.id, LearningSpace.status == "active"
+            )).scalar_one()
+            if int(active_count or 0) >= settings.free_max_learning_spaces:
+                raise HTTPException(status_code=403, detail=f"Free plan allows {settings.free_max_learning_spaces} active Learning Spaces. Archive or delete an active space first.")
         space.status = payload.status
 
     space.updated_at = datetime.now(timezone.utc)
@@ -904,7 +922,6 @@ def expand_space_curriculum(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Expand an existing curriculum with new modules/topics without overwriting progress."""
-    ai_rate_limiter.check(f"ai:{current_user.id}")
     space = _get_owned_space(db, space_id, current_user.id)
     if not space.curriculum or not space.goal_analysis:
         raise HTTPException(
@@ -914,7 +931,7 @@ def expand_space_curriculum(
 
     doc = CurriculumDocument(**space.curriculum)
     goal = GoalAnalysis(**space.goal_analysis)
-    updated_doc, added = expand_curriculum_safely(doc, goal, payload.instruction)
+    updated_doc, added = expand_curriculum_safely(doc, goal, payload.instruction, db=db, user=current_user, space_id=space.id)
     updated_path = compute_adaptive_path(updated_doc, existing_path=dict(space.learning_path or {}))
     updated_concepts = project_curriculum_to_concepts(updated_doc, updated_path)
 
@@ -1059,25 +1076,18 @@ def generate_or_get_topic_lesson(
             "updatedAt": _format_relative(existing.updated_at),
         }
 
-    ai_rate_limiter.check(f"ai:{current_user.id}")
-    try:
-        lesson, usage = generate_topic_lesson(
-            topic=topic,
-            module_title=mod_title,
-            subject_domain=doc.subject_domain,
-            domain_key=doc.domain_key,
-            implementation_language=doc.implementation_language,
-            explanation_style=space.explanation_style,
-            familiarity=space.familiarity,
-        )
-    except HTTPException as exc:
-        _record_usage(db, str(current_user.id), "concept_explainer", f"error_{exc.status_code}", None)
-        raise
-    except Exception:
-        _record_usage(db, str(current_user.id), "concept_explainer", "error_unexpected", None)
-        raise
-
-    _record_usage(db, str(current_user.id), "concept_explainer", "success", usage)
+    lesson, usage = generate_topic_lesson(
+        topic=topic,
+        module_title=mod_title,
+        subject_domain=doc.subject_domain,
+        domain_key=doc.domain_key,
+        implementation_language=doc.implementation_language,
+        explanation_style=space.explanation_style,
+        familiarity=space.familiarity,
+        db=db,
+        user=current_user,
+        space_id=space.id,
+    )
 
     lesson_dict = lesson.model_dump()
     if existing is None:
@@ -1139,7 +1149,6 @@ def contextual_space_tutor(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Context-aware AI tutor that knows the space, module, topic, lesson, and learner progress."""
-    ai_rate_limiter.check(f"ai:{current_user.id}")
     space = _get_owned_space(db, space_id, current_user.id)
 
     topic_ctx = "No specific topic selected."
@@ -1191,12 +1200,7 @@ def contextual_space_tutor(
         f"Learner message: {payload.message.strip()}"
     )
 
-    try:
-        reply, usage = generate_text(system_prompt, user_prompt, temperature=0.35)
-    except HTTPException as exc:
-        _record_usage(db, str(current_user.id), "socratic_tutor", f"error_{exc.status_code}", None)
-        raise
-    _record_usage(db, str(current_user.id), "socratic_tutor", "success", usage)
+    reply, usage = tracked_text(db, current_user, "socratic_tutor", system_prompt, user_prompt, space_id=space.id, temperature=0.35)
 
     return {
         "reply": reply,

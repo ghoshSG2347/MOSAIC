@@ -3,6 +3,9 @@
 from typing import Any
 
 from app.ai.client import generate_json
+from app.ai.usage import tracked_json
+from app.models.models import User
+from sqlalchemy.orm import Session
 from app.learning.schemas import (
     CodeImplementationBlock,
     CommonMistake,
@@ -106,6 +109,9 @@ def generate_topic_lesson(
     implementation_language: str | None,
     explanation_style: str = "intuition-first",
     familiarity: str = "Getting started",
+    db: Session | None = None,
+    user: User | None = None,
+    space_id: Any = None,
 ) -> tuple[TopicLesson, dict[str, int | None]]:
     """Generate a rich, subject-adapted TopicLesson via Gemini and validate quality."""
     subtopics_str = ", ".join(s.title for s in topic.subtopics) or "None specified"
@@ -123,14 +129,19 @@ def generate_topic_lesson(
         f"Learner familiarity: {familiarity}\n"
     )
 
-    data, usage = generate_json(
-        _LESSON_SYSTEM_PROMPT,
-        prompt,
-        temperature=0.3,
-        request_timeout_seconds=32.0,
-        total_timeout_seconds=50.0,
-        max_output_tokens=8192,
-    )
+    if db is not None and user is not None:
+        data, usage = tracked_json(db, user, "topic_lesson", _LESSON_SYSTEM_PROMPT, prompt,
+            temperature=0.3, request_timeout_seconds=32.0, total_timeout_seconds=50.0,
+            max_output_tokens=8192, space_id=space_id)
+    else:
+        data, usage = generate_json(
+            _LESSON_SYSTEM_PROMPT,
+            prompt,
+            temperature=0.3,
+            request_timeout_seconds=32.0,
+            total_timeout_seconds=50.0,
+            max_output_tokens=8192,
+        )
 
     # Parse optional code block
     code_block: CodeImplementationBlock | None = None

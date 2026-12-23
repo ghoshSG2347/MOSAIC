@@ -26,7 +26,24 @@ export interface AIResponse {
   usage: AIUsageInfo;
 }
 
+export interface AIUsageReport {
+  period: 'today' | '7d' | '30d';
+  generatedAt: string;
+  today: { inputTokens: number; outputTokens: number; totalTokens: number; requests: number; unavailableUsageRequests: number };
+  allowance: { plan: string; dailyTokenLimit: number; tokensUsed: number; tokensRemaining: number; usagePercent: number | null; window: string; resetAt: string | null; requestsPerMinute: number; maxConcurrentRequestsPerProcess: number; maxInputTokensPerRequest: number; maxOutputTokensPerRequest: number };
+  spaces: { currentActive: number; maximumActive: number | null };
+  provider: { name: string; model: string; configured: boolean; status: 'available' | 'rate-limited' | 'unknown'; googleQuotaRemaining: number | null; quotaAvailability: 'unknown'; resetAt: string; resetTimezone: 'America/Los_Angeles'; globalSafetyLimitConfigured: boolean };
+  history: {
+    daily: { date: string; inputTokens: number; outputTokens: number; totalTokens: number; requests: number }[];
+    bySpace: { title: string; tokens: number; requests: number }[];
+    byModel: { provider: string; model: string; tokens: number; requests: number }[];
+  };
+}
+
 export const aiApi = {
+  usage(period: AIUsageReport['period']) {
+    return apiRequest<AIUsageReport>(`/api/ai/usage?period=${period}`, { method: 'GET' });
+  },
   status() {
     return apiRequest<AIStatusResponse>('/api/ai/status', { method: 'GET' });
   },

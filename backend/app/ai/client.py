@@ -16,6 +16,12 @@ MAX_RETRY_DELAY_SECONDS = 3.0
 MIN_RETRY_BUDGET_SECONDS = 2.0
 
 
+class ProviderResponseFormatError(HTTPException):
+    def __init__(self, detail: str, usage: dict[str, int | None]) -> None:
+        super().__init__(status_code=status.HTTP_502_BAD_GATEWAY, detail=detail)
+        self.usage = usage
+
+
 def _get_genai_client(timeout_seconds: float | None = None) -> Any:
     if not ai_config.is_configured:
         raise HTTPException(
@@ -105,6 +111,11 @@ def _map_exception_to_http(exc: Exception) -> HTTPException:
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="AI usage quota or rate limit has been reached. Please try again later.",
         )
+    if status_code == 503 or "unavailable" in err_msg or "overloaded" in err_msg:
+        return HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The AI provider is temporarily unavailable. Please try again shortly.",
+        )
     if (
         status_code in (401, 403)
         or "api key" in err_msg
@@ -148,6 +159,8 @@ def _extract_usage(usage_meta: Any) -> dict[str, int | None]:
         "prompt_tokens": _opt_int("prompt_token_count"),
         "response_tokens": _opt_int("candidates_token_count"),
         "total_tokens": _opt_int("total_token_count"),
+        "cached_content_tokens": _opt_int("cached_content_token_count"),
+        "thinking_tokens": _opt_int("thoughts_token_count"),
     }
 
 
@@ -269,13 +282,7 @@ def generate_json(
         parsed = json.loads(cleaned)
     except json.JSONDecodeError as exc:
         logger.error("Gemini returned invalid JSON: %s", exc)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service returned malformed structured data. Please try again.",
-        )
+        raise ProviderResponseFormatError("The AI service returned malformed structured data. Please try again.", usage)
     if not isinstance(parsed, dict):
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI service returned an unexpected data format. Please try again.",
-        )
+        raise ProviderResponseFormatError("The AI service returned an unexpected data format. Please try again.", usage)
     return parsed, usage

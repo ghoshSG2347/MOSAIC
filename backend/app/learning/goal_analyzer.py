@@ -6,9 +6,13 @@ constraints, prerequisites, and whether a clarifying question is genuinely neede
 """
 
 import logging
+from fastapi import HTTPException
 import re
 
 from app.ai.client import generate_json
+from app.ai.usage import tracked_json
+from app.models.models import User
+from sqlalchemy.orm import Session
 from app.ai.config import ai_config
 from app.learning.schemas import DomainKey, GoalAnalysis
 
@@ -247,6 +251,8 @@ def analyze_goal(
     subject_hint: str = "",
     familiarity: str = "",
     use_ai: bool = True,
+    db: Session | None = None,
+    user: User | None = None,
 ) -> GoalAnalysis:
     """Analyze a learner's goal using Gemini when available, falling back cleanly."""
     baseline = _heuristic_analyze(raw_goal, subject_hint)
@@ -259,14 +265,18 @@ def analyze_goal(
         f"Stated familiarity: {familiarity.strip() or 'not stated'}\n"
     )
     try:
-        data, _usage = generate_json(
-            _GOAL_SYSTEM_PROMPT,
-            prompt,
-            temperature=0.2,
-            request_timeout_seconds=12.0,
-            total_timeout_seconds=18.0,
-            max_output_tokens=1024,
-        )
+        if db is not None and user is not None:
+            data, _usage = tracked_json(db, user, "goal_analysis", _GOAL_SYSTEM_PROMPT, prompt,
+                temperature=0.2, request_timeout_seconds=12.0, total_timeout_seconds=18.0, max_output_tokens=1024)
+        else:
+            data, _usage = generate_json(
+                _GOAL_SYSTEM_PROMPT,
+                prompt,
+                temperature=0.2,
+                request_timeout_seconds=12.0,
+                total_timeout_seconds=18.0,
+                max_output_tokens=1024,
+            )
         valid_domains = set(DomainKey.__args__)  # type: ignore[attr-defined]
         domain_key = data.get("domain_key", baseline.domain_key)
         if domain_key not in valid_domains:
@@ -303,5 +313,7 @@ def analyze_goal(
             reasoning_notes=[str(n) for n in (data.get("reasoning_notes") or [])][:4],
         )
     except Exception as exc:
+        if isinstance(exc, HTTPException) and exc.status_code in (413, 429, 503):
+            raise
         logger.warning("Goal analysis AI call fell back to heuristic: %s", type(exc).__name__)
         return baseline

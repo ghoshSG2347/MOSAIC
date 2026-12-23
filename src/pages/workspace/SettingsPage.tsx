@@ -12,6 +12,7 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 import { useToast } from '../../context/ToastContext';
 import { authApi } from '../../services/authApi';
 import { cn } from '../../utils/cn';
+import { UsagePanel } from '../../components/workspace/UsagePanel';
 import type { DifficultyPreference, ExplanationStyle, LayoutDensity, ThemeMode } from '../../types';
 
 const SECTIONS = [
@@ -21,6 +22,7 @@ const SECTIONS = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'learning', label: 'Learning preferences' },
   { id: 'subscription', label: 'Subscription' },
+  { id: 'usage', label: 'Usage & limits' },
   { id: 'privacy', label: 'Privacy & data' },
 ] as const;
 
@@ -428,6 +430,8 @@ export function SettingsPage() {
               />
             </SurfaceCard>
           )}
+
+          {active === 'usage' && <UsagePanel />}
 
           {active === 'privacy' && (
             <SurfaceCard padding="lg" className="space-y-6">
