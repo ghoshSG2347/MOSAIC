@@ -24,6 +24,38 @@
   color: var(--text-primary);
 }
 
+.mosaic-space-theme .mosaic-space-heading {
+  padding: 1.3rem 0 1.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.mosaic-space-theme .mosaic-space-tabs {
+  margin-top: .25rem;
+  padding: 0 .25rem;
+  background: rgba(25, 26, 23, .72);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+.mosaic-space-theme .mosaic-space-tabs [role="tab"] { min-height: 43px; }
+.mosaic-space-theme .mosaic-curriculum-rail {
+  padding-right: .75rem;
+  border-right: 1px solid var(--border-subtle);
+}
+.mosaic-space-theme .mosaic-lesson-workspace { padding-left: .25rem; }
+.mosaic-space-theme .mosaic-topic-header {
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(32,33,29,.96), rgba(25,26,23,.88));
+  box-shadow: 0 24px 60px rgba(0,0,0,.12);
+}
+.mosaic-space-theme .mosaic-module { border-radius: 6px; }
+.mosaic-space-theme .mosaic-topic[aria-pressed="true"] { box-shadow: inset 2px 0 var(--mosaic-clay); }
+.mosaic-space-theme .mosaic-learn-layout { align-items:start; }
+.mosaic-space-theme .mosaic-curriculum-rail { grid-column:span 3; }
+.mosaic-space-theme .mosaic-lesson-workspace { display:grid; grid-column:span 9; grid-template-columns:repeat(12,minmax(0,1fr)); gap:1.5rem; padding:0; }
+.mosaic-space-theme .mosaic-lesson-canvas { grid-column:span 8; }
+.mosaic-space-theme .mosaic-tutor-rail { position:sticky; top:132px; grid-column:span 4; align-self:start; }
+.mosaic-space-theme .mosaic-rail-caption { margin:0 0 .7rem; color:var(--text-tertiary); font:500 10px var(--font-mono); letter-spacing:.08em; }
+.mosaic-space-theme .mosaic-lesson-canvas > * { min-width:0; }
+
 .mosaic-space-theme aside[aria-label="Workspace navigation"] {
   color: var(--text-primary);
 }
@@ -176,7 +208,16 @@
   }
 }
 @media (max-width: 1023px) {
+  .mosaic-space-theme .mosaic-curriculum-rail,
+  .mosaic-space-theme .mosaic-lesson-workspace,
+  .mosaic-space-theme .mosaic-lesson-canvas,
+  .mosaic-space-theme .mosaic-tutor-rail { grid-column:1 / -1; }
+  .mosaic-space-theme .mosaic-tutor-rail { position:static; }
+  .mosaic-space-theme .mosaic-lesson-workspace { display:block; }
+  .mosaic-space-theme .mosaic-lesson-canvas { display:grid; }
   .mosaic-curriculum-rail { max-height: min(42vh, 420px); }
+  .mosaic-space-theme .mosaic-curriculum-rail { border-right: 0; border-bottom: 1px solid var(--border-subtle); padding: 0 0 1rem; }
+  .mosaic-space-theme .mosaic-lesson-workspace { padding-left: 0; }
 }
 @media (max-width: 640px) {
   .mosaic-topic-header { padding: 1.1rem !important; }

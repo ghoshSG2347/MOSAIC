@@ -10,6 +10,7 @@ import {
   Sparkles,
   SkipForward,
   Compass,
+  Search,
 } from 'lucide-react';
 import { WorkspaceLayout } from '../../components/layout/WorkspaceLayout';
 import { NeutralCard, SurfaceCard } from '../../components/ui/Card';
@@ -90,6 +91,7 @@ export function LearningSpaceDetailPage() {
   const [selectedConceptId, setSelectedConceptId] = useState<string>('');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('');
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
+  const [curriculumQuery, setCurriculumQuery] = useState('');
   const [selectedChallengeId, setSelectedChallengeId] = useState<string>('');
   const [draftAnswer, setDraftAnswer] = useState('');
   const [revealedHints, setRevealedHints] = useState<number>(0);
@@ -125,6 +127,17 @@ export function LearningSpaceDetailPage() {
     () => activeModules.flatMap((m) => m.topics),
     [activeModules],
   );
+  const visibleModules = useMemo(() => {
+    const query = curriculumQuery.trim().toLowerCase();
+    if (!query) return activeModules;
+    return activeModules.flatMap((module) => {
+      if (module.title.toLowerCase().includes(query)) return [module];
+      const topics = module.topics.filter((topic) =>
+        `${topic.title} ${topic.short_label} ${topic.description}`.toLowerCase().includes(query),
+      );
+      return topics.length ? [{ ...module, topics }] : [];
+    });
+  }, [activeModules, curriculumQuery]);
 
   // Select default concept / topic & expand first module
   useEffect(() => {
@@ -363,7 +376,7 @@ export function LearningSpaceDetailPage() {
     <div className="mosaic-space-theme">
     <WorkspaceLayout>
       {/* Back + Space Title */}
-      <div className="mb-6">
+      <div className="mosaic-space-heading mb-5">
         <Link
           to="/app/learning-spaces"
           className="inline-flex items-center gap-1.5 text-[14px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -400,7 +413,7 @@ export function LearningSpaceDetailPage() {
       <div
         role="tablist"
         aria-label="Learning Space sections"
-        className="mb-8 flex gap-1 overflow-x-auto no-scrollbar border-b border-[var(--border-subtle)]"
+        className="mosaic-space-tabs mb-8 flex gap-1 overflow-x-auto no-scrollbar border border-[var(--border-subtle)]"
       >
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -612,15 +625,26 @@ export function LearningSpaceDetailPage() {
 
       {/* ─── LEARN ────────────────────────────────────────────────────────── */}
       {activeTab === 'learn' && (
-        <div className="grid gap-6 lg:grid-cols-12 animate-page-in">
+        <div className="mosaic-learn-layout grid gap-6 lg:grid-cols-12 animate-page-in">
           {curriculum ? (
             <>
               {/* Hierarchical Module -> Topic -> Subtopic Navigator */}
-              <div className="mosaic-curriculum-rail lg:col-span-4 space-y-2.5 max-h-[82vh] overflow-y-auto pr-1">
+              <div className="mosaic-curriculum-rail lg:col-span-3 space-y-2.5 max-h-[82vh] overflow-y-auto pr-1">
                 <p className="mb-2 text-[12px] font-[500] uppercase tracking-[0.06em] text-[var(--text-tertiary)]">
-                  Curriculum ({activeModules.length} modules · {allTopics.length} topics)
+                Curriculum · {allTopics.length} topics
                 </p>
-                {activeModules.map((mod) => {
+                <label className="mb-3 flex h-10 items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 text-[var(--text-tertiary)]">
+                  <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="sr-only">Search curriculum</span>
+                  <input
+                    type="search"
+                    value={curriculumQuery}
+                    onChange={(event) => setCurriculumQuery(event.target.value)}
+                    placeholder="Find a topic"
+                    className="min-w-0 flex-1 bg-transparent text-[13px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)]"
+                  />
+                </label>
+                {visibleModules.length ? visibleModules.map((mod) => {
                   const isOpen = Boolean(expandedModules[mod.id]);
                   const modMastered = mod.topics.filter(
                     (t) => learningPath[t.id]?.status === 'mastered',
@@ -661,6 +685,7 @@ export function LearningSpaceDetailPage() {
                                 key={t.id}
                                 type="button"
                                 onClick={() => setSelectedTopicId(t.id)}
+                                aria-pressed={isSel}
                                 className={cn(
                                   'mosaic-topic w-full px-4 py-2.5 text-left transition-colors cursor-pointer',
                                   isSel
@@ -690,13 +715,14 @@ export function LearningSpaceDetailPage() {
                       ) : null}
                     </div>
                   );
-                })}
+                }) : <p className="px-2 py-4 text-sm text-[var(--text-tertiary)]">No topics match this search.</p>}
               </div>
 
               {/* Topic Detail, Lesson & Contextual AI Tutor */}
-              <div className="mosaic-lesson-workspace lg:col-span-8 space-y-6">
+              <div className="mosaic-lesson-workspace lg:col-span-9 grid gap-6 lg:grid-cols-12">
                 {selectedTopic ? (
                   <>
+                    <div className="mosaic-lesson-canvas lg:col-span-8 space-y-6">
                     <SurfaceCard padding="lg" className="mosaic-topic-header space-y-5">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2">
@@ -821,12 +847,15 @@ export function LearningSpaceDetailPage() {
                       onJumpToExperiment={() => setActiveTab('experiment')}
                       onGenerate={(regen) => void handleGenerateLesson(Boolean(regen))}
                     />
-
+                    </div>
+                    <aside className="mosaic-tutor-rail lg:col-span-4">
+                      <p className="mosaic-rail-caption">IN CONTEXT</p>
                     <ContextualTutorPanel
                       spaceId={space.id}
                       topicId={selectedTopic.id}
                       topicTitle={selectedTopic.short_label}
                     />
+                    </aside>
                   </>
                 ) : null}
               </div>

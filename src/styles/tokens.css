@@ -1,13 +1,13 @@
 :root {
   /* MOSAIC workspace palette */
-  --mosaic-night: #111310;
-  --mosaic-panel: #191b18;
-  --mosaic-raised: #22241f;
+  --mosaic-night: #11120F;
+  --mosaic-panel: #191A17;
+  --mosaic-raised: #20211D;
   --mosaic-warm: #292923;
-  --mosaic-paper: #f0eee7;
-  --mosaic-muted: #aaa99f;
-  --mosaic-dim: #777970;
-  --mosaic-clay: #c6a98a;
+  --mosaic-paper: #ECE9E1;
+  --mosaic-muted: #A6A69B;
+  --mosaic-dim: #85877D;
+  --mosaic-clay: #C4B8D5;
   --mosaic-lilac: #b9a6d6;
   --mosaic-line: rgba(238, 232, 219, 0.11);
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -147,8 +147,8 @@
   /* Optional photo layer is intentionally omitted until a licensed local asset
      is supplied. These overlays are the graceful, legible fallback. */
   background-color: var(--mosaic-night);
-  background-image: linear-gradient(110deg, rgba(17,19,16,.94), rgba(17,19,16,.82)),
-    radial-gradient(ellipse at 78% 10%, rgba(198,169,138,.09), transparent 38%);
+  background-image: radial-gradient(ellipse at 82% 0%, rgba(196,184,213,.11), transparent 38%),
+    linear-gradient(110deg, rgba(17,18,15,.98), rgba(17,18,15,.92));
   background-size: cover;
   background-position: center;
 }
