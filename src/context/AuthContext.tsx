@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -36,26 +37,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [backendMode, setBackendMode] = useState<BackendMode>('checking');
+  const authRevision = useRef(0);
+  const sessionRequest = useRef<Promise<void> | null>(null);
 
   const refreshSession = useCallback(async () => {
+    if (sessionRequest.current) return sessionRequest.current;
+    const requestRevision = authRevision.current;
     setIsLoading(true);
-    try {
-      const me = await authApi.me();
-      setUser(me);
-      setBackendMode('connected');
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        // Backend is alive, user simply has no valid session cookie
-        setUser(null);
-        setBackendMode('connected');
-      } else {
-        // Backend not reachable
-        setUser(null);
-        setBackendMode('offline');
+    const request = (async () => {
+      try {
+        const me = await authApi.me();
+        if (authRevision.current === requestRevision) {
+          setUser(me);
+          setBackendMode('connected');
+        }
+      } catch (err) {
+        if (authRevision.current === requestRevision) {
+          if (err instanceof ApiError && err.status === 401) {
+            // Backend is alive, user simply has no valid session cookie
+            setUser(null);
+            setBackendMode('connected');
+          } else {
+            setUser(null);
+            setBackendMode(err instanceof ApiError && err.isNetworkError ? 'offline' : 'connected');
+          }
+        }
+      } finally {
+        if (authRevision.current === requestRevision) setIsLoading(false);
+        sessionRequest.current = null;
       }
-    } finally {
-      setIsLoading(false);
-    }
+    })();
+    sessionRequest.current = request;
+    return request;
   }, []);
 
   useEffect(() => {
@@ -63,19 +76,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshSession]);
 
   const login = useCallback(async (payload: LoginPayload) => {
+    const operationRevision = ++authRevision.current;
     try {
       const loggedIn = await authApi.login(payload);
-      setUser(loggedIn);
-      setBackendMode('connected');
+      if (authRevision.current === operationRevision) {
+        setUser(loggedIn);
+        setBackendMode('connected');
+        setIsLoading(false);
+      }
       return { ok: true };
     } catch (err) {
+      if (authRevision.current === operationRevision) setIsLoading(false);
       if (err instanceof ApiError && err.isNetworkError) {
-        setBackendMode('offline');
+        if (authRevision.current === operationRevision) setBackendMode('offline');
         return {
           ok: false,
-          error: 'Unable to reach the authentication server. Please verify the backend is running.',
+          error: 'Could not connect to the authentication service. Check your connection and try again.',
         };
       }
+      if (err instanceof ApiError && err.isTimeoutError) {
+        if (authRevision.current === operationRevision) setBackendMode('connected');
+        return { ok: false, error: 'The authentication service took too long to respond. Please try again.' };
+      }
+      if (authRevision.current === operationRevision && err instanceof ApiError && err.status > 0) setBackendMode('connected');
       return {
         ok: false,
         error: err instanceof ApiError ? err.message : 'Unable to sign in. Please check your credentials.',
@@ -84,19 +107,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload) => {
+    const operationRevision = ++authRevision.current;
     try {
       const created = await authApi.register(payload);
-      setUser(created);
-      setBackendMode('connected');
+      if (authRevision.current === operationRevision) {
+        setUser(created);
+        setBackendMode('connected');
+        setIsLoading(false);
+      }
       return { ok: true };
     } catch (err) {
+      if (authRevision.current === operationRevision) setIsLoading(false);
       if (err instanceof ApiError && err.isNetworkError) {
-        setBackendMode('offline');
+        if (authRevision.current === operationRevision) setBackendMode('offline');
         return {
           ok: false,
-          error: 'Unable to reach the authentication server. Please verify the backend is running.',
+          error: 'Could not connect to the authentication service. Check your connection and try again.',
         };
       }
+      if (err instanceof ApiError && err.isTimeoutError) {
+        if (authRevision.current === operationRevision) setBackendMode('connected');
+        return { ok: false, error: 'The authentication service took too long to respond. Please try again.' };
+      }
+      if (authRevision.current === operationRevision && err instanceof ApiError && err.status > 0) setBackendMode('connected');
       return {
         ok: false,
         error: err instanceof ApiError ? err.message : 'Could not create your account right now.',
@@ -105,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    const operationRevision = ++authRevision.current;
     if (backendMode === 'connected') {
       try {
         await authApi.logout();
@@ -112,10 +146,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Clear local state regardless
       }
     }
-    setUser(null);
+    if (authRevision.current === operationRevision) {
+      setUser(null);
+      setIsLoading(false);
+    }
   }, [backendMode]);
 
   const logoutAll = useCallback(async () => {
+    const operationRevision = ++authRevision.current;
     if (backendMode === 'connected') {
       try {
         await authApi.logoutAll();
@@ -123,7 +161,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Clear local state regardless
       }
     }
-    setUser(null);
+    if (authRevision.current === operationRevision) {
+      setUser(null);
+      setIsLoading(false);
+    }
   }, [backendMode]);
 
   const updateProfile = useCallback(

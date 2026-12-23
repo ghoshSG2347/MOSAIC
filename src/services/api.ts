@@ -11,13 +11,24 @@ export class ApiError extends Error {
   status: number;
   code?: string;
   isNetworkError: boolean;
+  isTimeoutError: boolean;
+  category: 'network' | 'timeout' | 'http' | 'invalid-response';
 
-  constructor(message: string, status = 0, code?: string, isNetworkError = false) {
+  constructor(
+    message: string,
+    status = 0,
+    code?: string,
+    isNetworkError = false,
+    isTimeoutError = false,
+    category?: ApiError['category'],
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.isNetworkError = isNetworkError;
+    this.isTimeoutError = isTimeoutError;
+    this.category = category || (isTimeoutError ? 'timeout' : isNetworkError ? 'network' : status ? 'http' : 'invalid-response');
   }
 }
 
@@ -28,8 +39,14 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, headers, timeoutMs = 15000, ...rest } = options;
+  const method = (rest.method || 'GET').toUpperCase();
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  const startedAt = performance.now();
+  let timedOut = false;
+  const timeout = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   const url = `${API_BASE_URL}${path}`;
 
@@ -56,7 +73,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       } catch {
         // Non-JSON error body
       }
-      throw new ApiError(message, response.status, code, false);
+      const error = new ApiError(message, response.status, code, false, false, 'http');
+      logAuthFailure(path, method, startedAt, error, false, false);
+      throw error;
     }
 
     if (response.status === 204) {
@@ -65,43 +84,84 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
-      throw new ApiError(
-        'Received an unexpected response from the server.',
+      const error = new ApiError(
+        'The server returned an unexpected response.',
         response.status,
         'MALFORMED_RESPONSE',
         false,
+        false,
+        'invalid-response',
       );
+      logAuthFailure(path, method, startedAt, error, false, false);
+      throw error;
     }
 
     try {
       return (await response.json()) as T;
     } catch {
-      throw new ApiError(
-        'Received a malformed response from the server.',
+      const error = new ApiError(
+        'The server returned an unexpected response.',
         response.status,
         'MALFORMED_RESPONSE',
         false,
+        false,
+        'invalid-response',
       );
+      logAuthFailure(path, method, startedAt, error, false, false);
+      throw error;
     }
   } catch (err) {
     if (err instanceof ApiError) {
       throw err;
     }
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new ApiError(
-        'The server took too long to respond. Please try again in a moment.',
+    if (timedOut || (err instanceof DOMException && err.name === 'AbortError')) {
+      const error = new ApiError(
+        path.startsWith('/api/auth/')
+          ? 'The authentication service took too long to respond. Please try again.'
+          : 'The server took too long to respond. Please try again in a moment.',
         0,
         'REQUEST_TIMEOUT',
+        false,
         true,
+        'timeout',
       );
+      logAuthFailure(path, method, startedAt, error, false, true);
+      throw error;
     }
-    throw new ApiError(
-      'Unable to reach the MOSAIC backend service.',
+    const error = new ApiError(
+      path.startsWith('/api/auth/')
+        ? 'Could not connect to the authentication service. Check your connection and try again.'
+        : 'Unable to reach the MOSAIC backend service.',
       0,
       'NETWORK_UNAVAILABLE',
       true,
+      false,
+      'network',
     );
+    logAuthFailure(path, method, startedAt, error, true, false);
+    throw error;
   } finally {
     window.clearTimeout(timeout);
   }
+}
+
+function logAuthFailure(
+  path: string,
+  method: string,
+  startedAt: number,
+  error: ApiError,
+  fetchRejected: boolean,
+  timedOut: boolean,
+) {
+  if (!path.startsWith('/api/auth/')) return;
+  console.warn('[MOSAIC auth request]', {
+    endpoint: path,
+    method,
+    durationMs: Math.round(performance.now() - startedAt),
+    timedOut,
+    fetchRejected,
+    httpStatus: error.status || null,
+    category: error.category,
+    errorCode: error.code || null,
+  });
 }
