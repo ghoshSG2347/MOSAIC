@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ApiError } from '../services/api';
+import { ApiError, normalizeErrorMessage } from '../services/api';
 import { authApi, type LoginPayload, type ProfilePatchPayload, type RegisterPayload } from '../services/authApi';
 import type { User } from '../types';
 
@@ -132,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (authRevision.current === operationRevision && err instanceof ApiError && err.status > 0) setBackendMode('connected');
       return {
         ok: false,
-        error: err instanceof ApiError ? err.message : 'Could not create your account right now.',
+        error: normalizeErrorMessage(err, 'Could not create your account right now.'),
       };
     }
   }, []);

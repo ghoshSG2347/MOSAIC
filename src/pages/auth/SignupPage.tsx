@@ -5,6 +5,9 @@ import { Input, PasswordInput } from '../../components/ui/Input';
 import { PillButton } from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { normalizeErrorMessage } from '../../services/api';
+
+type SignupField = 'fullName' | 'email' | 'password' | 'confirmPassword' | 'terms';
 
 export function SignupPage() {
   const { register } = useAuth();
@@ -17,41 +20,42 @@ export function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<SignupField, string>>>({});
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     setError(null);
+    const nextErrors: Partial<Record<SignupField, string>> = {};
 
-    if (fullName.trim().length < 2) {
-      setError('Please enter your full name.');
-      return;
-    }
-    if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 8) {
-      setError('Choose a password of at least 8 characters.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
-    if (!acceptedTerms) {
-      setError('Please confirm acceptance of the terms to continue.');
+    if (fullName.trim().length < 2) nextErrors.fullName = 'Enter your name (at least 2 characters).';
+    else if (fullName.trim().length > 120) nextErrors.fullName = 'Name must be 120 characters or fewer.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextErrors.email = 'Please enter a valid email address.';
+    else if (email.trim().length > 320) nextErrors.email = 'Email address must be 320 characters or fewer.';
+    if (password.length < 8 || password.trim() === '') nextErrors.password = 'Choose a password of at least 8 characters.';
+    else if (password.length > 128) nextErrors.password = 'Password must be 128 characters or fewer.';
+    if (password !== confirmPassword) nextErrors.confirmPassword = 'Passwords do not match.';
+    if (!acceptedTerms) nextErrors.terms = 'Please accept the terms to continue.';
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
       return;
     }
 
     setSubmitting(true);
-    const result = await register({
-      fullName: fullName.trim(),
-      email: email.trim(),
-      password,
-    });
-    setSubmitting(false);
+    let result;
+    try {
+      result = await register({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password,
+      });
+    } catch (err) {
+      setError(normalizeErrorMessage(err, 'Could not create your account right now.'));
+      return;
+    } finally {
+      setSubmitting(false);
+    }
 
     if (!result.ok) {
       setError(result.error || 'Could not create your account.');
@@ -86,7 +90,8 @@ export function SignupPage() {
           autoComplete="name"
           placeholder="Your name"
           value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
+          error={fieldErrors.fullName}
+          onChange={(e) => { setFullName(e.target.value); setFieldErrors((prev) => ({ ...prev, fullName: undefined })); }}
         />
         <Input
           id="signup-email"
@@ -95,7 +100,8 @@ export function SignupPage() {
           autoComplete="email"
           placeholder="you@example.com"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          error={fieldErrors.email}
+          onChange={(e) => { setEmail(e.target.value); setFieldErrors((prev) => ({ ...prev, email: undefined })); }}
         />
         <PasswordInput
           id="signup-password"
@@ -103,7 +109,8 @@ export function SignupPage() {
           autoComplete="new-password"
           placeholder="At least 8 characters"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          error={fieldErrors.password}
+          onChange={(e) => { setPassword(e.target.value); setFieldErrors((prev) => ({ ...prev, password: undefined })); }}
         />
         <PasswordInput
           id="signup-confirm"
@@ -111,10 +118,12 @@ export function SignupPage() {
           autoComplete="new-password"
           placeholder="Repeat your password"
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
+          error={fieldErrors.confirmPassword}
+          onChange={(e) => { setConfirmPassword(e.target.value); setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined })); }}
         />
 
-        <label className="flex items-start gap-2.5 pt-1 text-[13px] leading-snug text-[var(--text-secondary)] cursor-pointer">
+        <div>
+        <label className="flex min-w-0 items-start gap-2.5 pt-1 text-[13px] leading-relaxed text-[var(--text-secondary)] cursor-pointer">
           <input
             type="checkbox"
             checked={acceptedTerms}
@@ -126,10 +135,12 @@ export function SignupPage() {
             database with HTTP-only session cookies.
           </span>
         </label>
+        {fieldErrors.terms ? <p className="mt-1.5 text-[13px] text-[var(--color-sienna-brown)]" role="alert">{fieldErrors.terms}</p> : null}
+        </div>
 
         {error ? (
           <p className="rounded-[12px] bg-[var(--color-blush-peach)]/55 px-3.5 py-2.5 text-[13px] text-[var(--color-sienna-brown)]" role="alert">
-            {error}
+            {normalizeErrorMessage(error, 'Could not create your account right now.')}
           </p>
         ) : null}
 

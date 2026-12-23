@@ -26,8 +26,8 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-5 py-12 sm:py-16">
-        <div className="w-full max-w-[440px] animate-page-in">
+      <main className="flex flex-1 items-start justify-center px-4 py-7 sm:items-center sm:px-5 sm:py-16">
+        <div className="min-w-0 w-full max-w-[440px] animate-page-in">
           <h1 className="font-serif text-[36px] sm:text-[42px] font-normal leading-[1.15] tracking-[-0.015em] text-[var(--text-primary)]">
             {title}
           </h1>
@@ -35,7 +35,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
             {subtitle}
           </p>
 
-          <div className="mt-8 rounded-[24px] bg-[var(--bg-section-alt)] border border-[var(--border-subtle)] p-6 sm:p-8">
+          <div className="mt-6 rounded-[24px] bg-[var(--bg-section-alt)] border border-[var(--border-subtle)] p-5 sm:mt-8 sm:p-8">
             {children}
           </div>
 

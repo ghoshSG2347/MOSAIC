@@ -7,6 +7,41 @@
 export const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') || '';
 
+const UNSAFE_BACKEND_MESSAGE = /traceback|sqlalchemy|psycopg|sqlstate|internal server error|file "[^"\n]+", line \d+/i;
+
+export function normalizeErrorMessage(value: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  if (value instanceof ApiError) return normalizeErrorMessage(value.message, fallback);
+  if (value instanceof Error) return normalizeErrorMessage(value.message, fallback);
+  if (typeof value === 'string') {
+    const message = value.trim();
+    if (!message || UNSAFE_BACKEND_MESSAGE.test(message) || /^\[object .+\]$/.test(message)) return fallback;
+    return /[.!?]$/.test(message) ? message : `${message}.`;
+  }
+  if (Array.isArray(value)) {
+    const items = value.map((item) => {
+      if (!item || typeof item !== 'object') return normalizeErrorMessage(item, '');
+      const record = item as Record<string, unknown>;
+      const location = Array.isArray(record.loc) ? record.loc.map(String) : [];
+      const message = normalizeErrorMessage(record.msg ?? record.message ?? record.detail, '');
+      if (!message) return '';
+      if (location.includes('email') && /valid|email|format/i.test(message)) return 'Please enter a valid email address.';
+      if (location.includes('password') && /at least 8|8 characters/i.test(message)) return 'Choose a password of at least 8 characters.';
+      return message;
+    }).filter(Boolean);
+    return [...new Set(items)].join(' ') || fallback;
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    for (const key of ['detail', 'message', 'msg', 'error']) {
+      if (record[key] !== undefined) {
+        const message = normalizeErrorMessage(record[key], '');
+        if (message) return message;
+      }
+    }
+  }
+  return fallback;
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -22,7 +57,7 @@ export class ApiError extends Error {
     isTimeoutError = false,
     category?: ApiError['category'],
   ) {
-    super(message);
+    super(normalizeErrorMessage(message, 'The server returned an unexpected response.'));
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
