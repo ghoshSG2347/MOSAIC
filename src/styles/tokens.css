@@ -1,4 +1,19 @@
 :root {
+  /* MOSAIC workspace palette */
+  --mosaic-night: #111310;
+  --mosaic-panel: #191b18;
+  --mosaic-raised: #22241f;
+  --mosaic-warm: #292923;
+  --mosaic-paper: #f0eee7;
+  --mosaic-muted: #aaa99f;
+  --mosaic-dim: #777970;
+  --mosaic-clay: #c6a98a;
+  --mosaic-lilac: #b9a6d6;
+  --mosaic-line: rgba(238, 232, 219, 0.11);
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --z-nav: 30;
+  --z-drawer: 50;
+  --z-modal: 60;
   /* Core Steep-inspired palette */
   --color-ink-black: #17191c;
   --color-paper-white: #ffffff;
@@ -98,6 +113,44 @@
 
   /* Density multiplier */
   --density-pad: 1;
+}
+
+/* Workspace has its own atmospheric palette; public and auth pages retain the
+   user's selected light/dark theme through the semantic tokens above. */
+.mosaic-workspace {
+  --bg-canvas: var(--mosaic-night);
+  --bg-section-alt: var(--mosaic-panel);
+  --bg-card-neutral: var(--mosaic-raised);
+  --bg-card-elevated: var(--mosaic-panel);
+  --bg-input: #171915;
+  --bg-hover: rgba(240, 238, 231, 0.06);
+  --bg-active: rgba(198, 169, 138, 0.13);
+  --text-primary: var(--mosaic-paper);
+  --text-secondary: var(--mosaic-muted);
+  --text-tertiary: var(--mosaic-dim);
+  --text-muted: #66685f;
+  --border-subtle: var(--mosaic-line);
+  --border-strong: rgba(238, 232, 219, 0.2);
+  --accent-bg: rgba(198, 169, 138, 0.16);
+  --accent-fg: #e0c4a5;
+  position: relative;
+  isolation: isolate;
+  background: var(--mosaic-night);
+}
+
+.mosaic-workspace::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Optional photo layer is intentionally omitted until a licensed local asset
+     is supplied. These overlays are the graceful, legible fallback. */
+  background-color: var(--mosaic-night);
+  background-image: linear-gradient(110deg, rgba(17,19,16,.94), rgba(17,19,16,.82)),
+    radial-gradient(ellipse at 78% 10%, rgba(198,169,138,.09), transparent 38%);
+  background-size: cover;
+  background-position: center;
 }
 
 [data-theme='dark'] {

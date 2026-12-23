@@ -6,7 +6,7 @@ import { GhostTag } from '../../components/ui/Badge';
 import { useWorkspace } from '../../context/WorkspaceContext';
 
 export function ProgressPage() {
-  const { spaces } = useWorkspace();
+  const { spaces, activity } = useWorkspace();
 
   const totalConcepts = spaces.reduce((sum, s) => sum + s.concepts.length, 0);
   const understoodConcepts = spaces.reduce(
@@ -40,6 +40,13 @@ export function ProgressPage() {
       subtitle="An honest view of what you have demonstrated, what you have explored, and what still needs practice across your saved Learning Spaces."
     >
       <div className="space-y-8">
+        {spaces.length === 0 ? (
+          <div className="border-y border-[var(--border-subtle)] py-14">
+            <p className="font-serif text-3xl text-[var(--text-primary)]">Progress begins with a question.</p>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">Create a Learning Space to keep your topic statuses, practice evidence and activity together.</p>
+            <Link to="/app/learning-spaces?new=1" className="mt-5 inline-flex min-h-10 items-center border-b border-[var(--mosaic-clay)] text-sm text-[var(--mosaic-clay)]">Begin a Learning Space →</Link>
+          </div>
+        ) : null}
         <div className="grid gap-5 sm:grid-cols-3">
           <SurfaceCard padding="md">
             <GhostTag>Learning Spaces</GhostTag>
@@ -155,6 +162,28 @@ export function ProgressPage() {
             )}
           </SurfaceCard>
         </div>
+
+        <SurfaceCard padding="lg">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <GhostTag>Recorded activity</GhostTag>
+              <h2 className="mt-2 font-serif text-2xl text-[var(--text-primary)]">A trace of your work</h2>
+            </div>
+            <span className="text-xs text-[var(--text-tertiary)]">Actions saved in your workspace</span>
+          </div>
+          {activity.length === 0 ? (
+            <p className="mt-4 text-sm text-[var(--text-secondary)]">Your learning activity will appear here as you work through spaces.</p>
+          ) : (
+            <div className="mt-4 divide-y divide-[var(--border-subtle)]">
+              {activity.slice(0, 8).map((item) => (
+                <Link key={item.id} to={`/app/learning-spaces/${item.spaceId}`} className="flex flex-col gap-1 py-3 transition-colors hover:text-[var(--mosaic-clay)] sm:flex-row sm:items-start sm:justify-between sm:gap-5">
+                  <span className="text-sm text-[var(--text-primary)]">{item.action} · {item.spaceTitle}</span>
+                  <span className="text-xs text-[var(--text-tertiary)]">{item.timestamp}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </SurfaceCard>
       </div>
     </WorkspaceLayout>
   );

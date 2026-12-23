@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { WorkspaceLayout } from '../../components/layout/WorkspaceLayout';
 import { NeutralCard } from '../../components/ui/Card';
 import { PillButton } from '../../components/ui/Button';
@@ -14,6 +14,7 @@ const DOMAINS = ['All', ...Array.from(new Set(EXPLORE_COLLECTIONS.map((c) => c.d
 
 export function ExplorePage() {
   const [selectedDomain, setSelectedDomain] = useState('All');
+  const [query, setQuery] = useState('');
   const [creatingId, setCreatingId] = useState<string | null>(null);
   const { createSpace } = useWorkspace();
   const { showToast } = useToast();
@@ -23,6 +24,10 @@ export function ExplorePage() {
     selectedDomain === 'All'
       ? EXPLORE_COLLECTIONS
       : EXPLORE_COLLECTIONS.filter((c) => c.domain === selectedDomain);
+  const visibleItems = items.filter((item) => {
+    const term = query.trim().toLowerCase();
+    return !term || `${item.title} ${item.domain} ${item.summary} ${item.conceptsPreview.join(' ')}`.toLowerCase().includes(term);
+  });
 
   const handleStartFromDirection = async (item: (typeof EXPLORE_COLLECTIONS)[number]) => {
     setCreatingId(item.id);
@@ -53,7 +58,12 @@ export function ExplorePage() {
       title="Explore"
       subtitle="Editorial starting points across subjects — pick a direction and shape it into your own Learning Space."
     >
-      <div className="mb-8 flex flex-wrap gap-2">
+      <div className="mb-5 flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <label className="relative block w-full sm:max-w-sm">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-tertiary)]" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search subjects and ideas" aria-label="Search exploration directions" className="h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] pl-10 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)]" />
+        </label>
+      <div className="flex flex-wrap gap-2">
         {DOMAINS.map((domain) => (
           <button
             key={domain}
@@ -70,10 +80,15 @@ export function ExplorePage() {
           </button>
         ))}
       </div>
+      </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {items.map((item) => (
-          <NeutralCard key={item.id} padding="lg" className="flex flex-col justify-between">
+      {visibleItems.length === 0 ? (
+        <div className="border-y border-[var(--border-subtle)] py-12 text-center text-sm text-[var(--text-secondary)]">
+          No directions match “{query}”. Try another subject or search term.
+        </div>
+      ) : <div className="grid gap-6 md:grid-cols-2">
+        {visibleItems.map((item, index) => (
+          <NeutralCard key={item.id} padding="lg" className="explore-direction flex flex-col justify-between" data-index={index + 1}>
             <div>
               <GhostTag>{item.domain}</GhostTag>
               <h2 className="mt-2.5 font-serif text-[28px] font-normal leading-snug text-[var(--text-primary)]">
@@ -103,7 +118,7 @@ export function ExplorePage() {
             </div>
           </NeutralCard>
         ))}
-      </div>
+      </div>}
     </WorkspaceLayout>
   );
 }

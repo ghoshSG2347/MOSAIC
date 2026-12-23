@@ -89,6 +89,7 @@ export function WorkspaceLayout({
   const renderNavLinks = (onClick?: () => void) => (
     <div className="flex flex-1 flex-col justify-between gap-6">
       <div className="space-y-6">
+        <p className="px-3 text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Workspace</p>
         <nav className="space-y-1" aria-label="Workspace navigation">
           {MAIN_NAV.map((item) => {
             const Icon = item.icon;
@@ -115,6 +116,7 @@ export function WorkspaceLayout({
         </nav>
 
         <div className="border-t border-[var(--border-subtle)] pt-5">
+          <p className="mb-2 px-3 text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--text-tertiary)]">Your account</p>
           <nav className="space-y-1" aria-label="Account navigation">
             {SECONDARY_NAV.map((item) => {
               const Icon = item.icon;
@@ -169,7 +171,7 @@ export function WorkspaceLayout({
   );
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:flex">
+    <div className="mosaic-workspace min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:flex">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex lg:w-[256px] lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-section-alt)] lg:sticky lg:top-0 lg:h-screen lg:px-4 lg:py-5">
         <Link to="/" className="mb-7 inline-flex px-2" aria-label="MOSAIC landing page">
@@ -206,7 +208,7 @@ export function WorkspaceLayout({
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Quiet top bar */}
-        <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/92 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="workspace-topbar sticky top-0 z-30 flex h-[60px] items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/92 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"

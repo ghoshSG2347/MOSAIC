@@ -1,26 +1,26 @@
-/* Learning Space's focused night palette. Scoped so the rest of MOSAIC keeps its theme. */
+/* Learning Space uses the same warm workspace palette with denser reading surfaces. */
 .mosaic-space-theme {
-  --bg-canvas: #171816;
-  --bg-section-alt: #1d1f1c;
-  --bg-card-neutral: #252722;
-  --bg-card-elevated: #20221f;
-  --bg-input: #1d1f1c;
-  --bg-hover: rgba(229, 223, 211, 0.055);
-  --bg-active: rgba(188, 169, 228, 0.13);
-  --bg-inverse: #c5b3e8;
-  --text-primary: #eeeae2;
-  --text-secondary: #b2b0aa;
-  --text-tertiary: #898a84;
+  --bg-canvas: var(--mosaic-night);
+  --bg-section-alt: var(--mosaic-panel);
+  --bg-card-neutral: var(--mosaic-raised);
+  --bg-card-elevated: #1d1f1b;
+  --bg-input: #171915;
+  --bg-hover: rgba(240, 238, 231, 0.06);
+  --bg-active: rgba(198, 169, 138, 0.13);
+  --bg-inverse: var(--mosaic-clay);
+  --text-primary: var(--mosaic-paper);
+  --text-secondary: var(--mosaic-muted);
+  --text-tertiary: var(--mosaic-dim);
   --text-muted: #73756f;
-  --text-inverse: #171816;
-  --border-subtle: #343630;
-  --border-strong: #4a4c44;
-  --accent-bg: #302a3d;
-  --accent-fg: #c5b3e8;
-  --color-blush-peach: #302a3d;
-  --color-sienna-brown: #d1b3ef;
+  --text-inverse: var(--mosaic-night);
+  --border-subtle: var(--mosaic-line);
+  --border-strong: rgba(238, 232, 219, 0.2);
+  --accent-bg: rgba(198, 169, 138, 0.16);
+  --accent-fg: #e0c4a5;
+  --color-blush-peach: rgba(198, 169, 138, 0.16);
+  --color-sienna-brown: #e0c4a5;
   min-height: 100vh;
-  background: var(--bg-canvas);
+  background: transparent;
   color: var(--text-primary);
 }
 
@@ -40,12 +40,12 @@
 }
 
 .mosaic-space-theme [role="tab"][aria-selected="true"]::after {
-  background: #c5b3e8;
+  background: var(--mosaic-clay);
   height: 2px;
 }
 
 .mosaic-space-theme [role="tab"] > span[aria-hidden="true"] {
-  background: #c5b3e8;
+  background: var(--mosaic-clay);
 }
 
 .mosaic-space-theme .mosaic-mastery,
@@ -55,8 +55,8 @@
 }
 
 .mosaic-space-theme .mosaic-next-focus {
-  border-color: rgba(197, 179, 232, 0.25);
-  background-image: linear-gradient(115deg, rgba(197, 179, 232, 0.08), transparent 56%);
+  border-color: rgba(198, 169, 138, 0.25);
+  background-image: linear-gradient(115deg, rgba(198, 169, 138, 0.08), transparent 56%);
 }
 
 .mosaic-space-theme .mosaic-module {
@@ -66,16 +66,16 @@
 }
 
 .mosaic-space-theme .mosaic-module:focus-within {
-  border-color: rgba(197, 179, 232, 0.55);
+  border-color: rgba(198, 169, 138, 0.55);
 }
 
 .mosaic-space-theme .mosaic-topic-header {
-  border-color: rgba(197, 179, 232, 0.22);
-  background-image: linear-gradient(135deg, rgba(197, 179, 232, 0.055), transparent 48%);
+  border-color: rgba(198, 169, 138, 0.22);
+  background-image: linear-gradient(135deg, rgba(198, 169, 138, 0.055), transparent 48%);
 }
 
 .mosaic-space-theme .mosaic-topic:focus-visible {
-  outline: 2px solid #c5b3e8;
+  outline: 2px solid var(--mosaic-clay);
   outline-offset: -2px;
 }
 
@@ -93,7 +93,7 @@
 
 .mosaic-space-theme ::selection {
   color: #171816;
-  background: #c5b3e8;
+  background: var(--mosaic-clay);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -137,8 +137,8 @@
 
 .mosaic-lesson-mode:hover,
 .mosaic-lesson-mode:focus-visible {
-  border-color: rgba(197, 179, 232, 0.55);
-  background: rgba(197, 179, 232, 0.08);
+  border-color: rgba(198, 169, 138, 0.55);
+  background: rgba(198, 169, 138, 0.08);
   color: var(--text-primary);
 }
 
@@ -147,6 +147,40 @@
   margin: 0;
   color: var(--text-tertiary);
   font-size: 0.72rem;
+}
+
+.mosaic-curriculum-rail {
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(198, 169, 138, .24) transparent;
+  scrollbar-width: thin;
+}
+.mosaic-lesson-workspace > section,
+.mosaic-lesson-workspace > div {
+  min-width: 0;
+}
+.mosaic-topic-header {
+  box-shadow: inset 0 1px rgba(240, 238, 231, .025);
+}
+.mosaic-topic-header h2 {
+  max-width: 28ch;
+  text-wrap: balance;
+}
+.mosaic-space-theme :where(input, select, textarea, button, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 1024px) {
+  .mosaic-curriculum-rail {
+    position: sticky;
+    top: 126px;
+    align-self: start;
+  }
+}
+@media (max-width: 1023px) {
+  .mosaic-curriculum-rail { max-height: min(42vh, 420px); }
+}
+@media (max-width: 640px) {
+  .mosaic-topic-header { padding: 1.1rem !important; }
+  .mosaic-lesson-workspace { gap: 1rem !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -616,7 +616,7 @@ export function LearningSpaceDetailPage() {
           {curriculum ? (
             <>
               {/* Hierarchical Module -> Topic -> Subtopic Navigator */}
-              <div className="lg:col-span-4 space-y-2.5 max-h-[82vh] overflow-y-auto pr-1">
+              <div className="mosaic-curriculum-rail lg:col-span-4 space-y-2.5 max-h-[82vh] overflow-y-auto pr-1">
                 <p className="mb-2 text-[12px] font-[500] uppercase tracking-[0.06em] text-[var(--text-tertiary)]">
                   Curriculum ({activeModules.length} modules · {allTopics.length} topics)
                 </p>
@@ -694,7 +694,7 @@ export function LearningSpaceDetailPage() {
               </div>
 
               {/* Topic Detail, Lesson & Contextual AI Tutor */}
-              <div className="lg:col-span-8 space-y-6">
+              <div className="mosaic-lesson-workspace lg:col-span-8 space-y-6">
                 {selectedTopic ? (
                   <>
                     <SurfaceCard padding="lg" className="mosaic-topic-header space-y-5">
